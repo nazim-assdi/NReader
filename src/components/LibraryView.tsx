@@ -164,7 +164,7 @@ export function LibraryView({
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col bg-[var(--bg-surface)] border-r border-[var(--border-line)] sticky top-0 h-screen transition-colors">
         <div className="h-16 px-6 flex items-center border-b border-[var(--border-line)]">
           <span className="font-display text-lg font-bold tracking-tight text-[var(--text-ink)] whitespace-nowrap shrink-0">
-            Folio
+            NReader
           </span>
         </div>
 
@@ -272,7 +272,7 @@ export function LibraryView({
         <header className="sticky top-0 z-30 h-[52px] lg:h-16 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-line)] px-4 lg:px-8 flex items-center justify-between gap-4 transition-colors">
           <div className="flex items-center gap-3 min-w-0">
             <span className="lg:hidden font-display text-[17px] font-bold tracking-tight text-[var(--text-ink)] whitespace-nowrap shrink-0">
-              Folio
+              NReader
             </span>
             <h1 className="hidden lg:block text-lg font-semibold text-[var(--text-ink)] tracking-tight whitespace-nowrap shrink-0">
               {FILTER_TITLES[filter]}
