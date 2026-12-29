@@ -1,0 +1,6 @@
+{
+  "name": "Folio Reader",
+  "description": "A modern, formal, light mobile document, spreadsheet, and PDF reader in one unified workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

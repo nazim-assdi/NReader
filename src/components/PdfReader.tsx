@@ -1,0 +1,581 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  Maximize2,
+  PanelLeft,
+  RotateCw,
+  Search,
+  Star,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import type { DocumentItem } from '../types/document';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
+
+interface PdfReaderProps {
+  doc: DocumentItem;
+  onBack: () => void;
+  onToggleStar: (id: string) => void;
+  onDownload: (doc: DocumentItem) => void;
+}
+
+interface SearchHit {
+  pageNumber: number;
+  snippet: string;
+}
+
+export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderProps) {
+  const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
+  const [numPages, setNumPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageInput, setPageInput] = useState('1');
+  const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [rendering, setRendering] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showThumbnails, setShowThumbnails] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
+  const [activeHitIdx, setActiveHitIdx] = useState(0);
+  const [searching, setSearching] = useState(false);
+  const [pageTexts, setPageTexts] = useState<string[]>([]);
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const viewportContainerRef = useRef<HTMLDivElement>(null);
+  const renderTaskRef = useRef<pdfjsLib.RenderTask | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Load PDF document from copied ArrayBuffer so original stays undetached
+  useEffect(() => {
+    let cancelled = false;
+    let loadedTask: pdfjsLib.PDFDocumentLoadingTask | null = null;
+
+    async function load() {
+      setLoading(true);
+      setError(null);
+      setSearchHits([]);
+      setPageTexts([]);
+
+      if (!doc.data) {
+        setError('This PDF file contains no readable binary data.');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const copy = new Uint8Array(doc.data.slice(0));
+        loadedTask = pdfjsLib.getDocument({ data: copy });
+        const proxy = await loadedTask.promise;
+        if (cancelled) {
+          loadedTask.destroy().catch(() => {});
+          return;
+        }
+        setPdfDoc(proxy);
+        setNumPages(proxy.numPages);
+        setCurrentPage(1);
+        setPageInput('1');
+        setZoom(1);
+        setRotation(0);
+
+        // Extract plain text lazily for search
+        const extracted: string[] = [];
+        for (let p = 1; p <= proxy.numPages; p++) {
+          const page = await proxy.getPage(p);
+          const content = await page.getTextContent();
+          const line = content.items
+            .map((item) => ('str' in item ? item.str : ''))
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          extracted.push(line);
+        }
+        if (!cancelled) {
+          setPageTexts(extracted);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? `Unable to open PDF: ${err.message}` : 'Unable to open PDF file.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+      if (renderTaskRef.current) {
+        renderTaskRef.current.cancel();
+        renderTaskRef.current = null;
+      }
+      if (loadedTask) {
+        loadedTask.destroy().catch(() => {});
+      }
+    };
+  }, [doc.id, doc.data]);
+
+  const renderPage = useCallback(async () => {
+    if (!pdfDoc || !canvasRef.current || !viewportContainerRef.current) return;
+
+    if (renderTaskRef.current) {
+      renderTaskRef.current.cancel();
+      renderTaskRef.current = null;
+    }
+
+    setRendering(true);
+    try {
+      const page = await pdfDoc.getPage(currentPage);
+      const baseViewport = page.getViewport({ scale: 1, rotation });
+
+      const containerWidth = Math.max(280, viewportContainerRef.current.clientWidth - 28);
+      const fitScale = Math.min(containerWidth / baseViewport.width, 1.5);
+      const targetScale = fitScale * zoom;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const viewport = page.getViewport({ scale: targetScale * dpr, rotation });
+      const displayViewport = page.getViewport({ scale: targetScale, rotation });
+
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = `${Math.floor(displayViewport.width)}px`;
+      canvas.style.height = `${Math.floor(displayViewport.height)}px`;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const task = page.render({
+        canvasContext: ctx,
+        viewport,
+        canvas,
+      });
+      renderTaskRef.current = task;
+      await task.promise;
+    } catch (err) {
+      const msg = err instanceof Error ? err.name : '';
+      if (msg !== 'RenderingCancelledException') {
+        console.error(err);
+      }
+    } finally {
+      setRendering(false);
+    }
+  }, [pdfDoc, currentPage, zoom, rotation]);
+
+  useEffect(() => {
+    renderPage();
+  }, [renderPage]);
+
+  // Re-render smoothly on viewport resize
+  useEffect(() => {
+    if (!viewportContainerRef.current) return;
+    let timer: number | undefined;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        renderPage();
+      }, 120);
+    });
+    observer.observe(viewportContainerRef.current);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [renderPage]);
+
+  useEffect(() => {
+    setPageInput(String(currentPage));
+  }, [currentPage]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        setCurrentPage((p) => Math.min(numPages, p + 1));
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        setCurrentPage((p) => Math.max(1, p - 1));
+      } else if (e.key === 'Escape' && showSearch) {
+        setShowSearch(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [numPages, showSearch]);
+
+  // Search across extracted page text
+  useEffect(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      setSearchHits([]);
+      setActiveHitIdx(0);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const hits: SearchHit[] = [];
+    pageTexts.forEach((txt, idx) => {
+      const lower = txt.toLowerCase();
+      const pos = lower.indexOf(q);
+      if (pos !== -1) {
+        const start = Math.max(0, pos - 28);
+        const end = Math.min(txt.length, pos + q.length + 42);
+        const snippet = `${start > 0 ? '…' : ''}${txt.slice(start, end)}${end < txt.length ? '…' : ''}`;
+        hits.push({ pageNumber: idx + 1, snippet });
+      }
+    });
+    setSearchHits(hits);
+    setActiveHitIdx(0);
+    if (hits.length > 0) {
+      setCurrentPage(hits[0].pageNumber);
+    }
+    setSearching(false);
+  }, [searchQuery, pageTexts]);
+
+  const jumpToHit = (delta: number) => {
+    if (searchHits.length === 0) return;
+    const nextIdx = (activeHitIdx + delta + searchHits.length) % searchHits.length;
+    setActiveHitIdx(nextIdx);
+    setCurrentPage(searchHits[nextIdx].pageNumber);
+  };
+
+  const handlePageJumpSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseInt(pageInput, 10);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= numPages) {
+      setCurrentPage(parsed);
+    } else {
+      setPageInput(String(currentPage));
+    }
+  };
+
+  return (
+    <div className="h-screen flex flex-col bg-[#ECEFF4] text-[#111827]">
+      {/* Compact Sticky Header (52px) */}
+      <header className="h-[52px] shrink-0 bg-white border-b border-[#E2E6EC] px-2 sm:px-4 flex items-center justify-between gap-2 z-30">
+        <div className="flex items-center gap-1 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to library"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0 pr-2">
+            <h1 className="text-sm font-semibold text-[#111827] truncate">{doc.name}</h1>
+            <p className="text-[11px] text-[#6B7280] leading-none mt-0.5 tabular-nums hidden sm:block">
+              PDF · {numPages > 0 ? `${numPages} pages` : doc.metaSummary}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setShowSearch((prev) => {
+                const next = !prev;
+                if (next) setTimeout(() => searchInputRef.current?.focus(), 60);
+                return next;
+              });
+            }}
+            aria-label="Search inside PDF"
+            aria-pressed={showSearch}
+            className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors ${
+              showSearch ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+            }`}
+          >
+            <Search className="w-[18px] h-[18px]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowThumbnails((prev) => !prev)}
+            aria-label="Toggle page list"
+            aria-pressed={showThumbnails}
+            className={`hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl transition-colors ${
+              showThumbnails ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+            }`}
+          >
+            <PanelLeft className="w-[18px] h-[18px]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRotation((r) => (r + 90) % 360)}
+            aria-label="Rotate page 90 degrees"
+            className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+          >
+            <RotateCw className="w-[18px] h-[18px]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleStar(doc.id)}
+            aria-label={doc.starred ? 'Remove star' : 'Star document'}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F1F3F6] transition-colors"
+          >
+            <Star
+              className={`w-[18px] h-[18px] ${
+                doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[#4B5563]'
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onDownload(doc)}
+            aria-label="Download PDF"
+            className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+          >
+            <Download className="w-[18px] h-[18px]" />
+          </button>
+        </div>
+      </header>
+
+      {/* Expandable Search Bar */}
+      {showSearch && (
+        <div className="bg-white border-b border-[#E2E6EC] px-3 sm:px-4 py-2 flex items-center gap-2 z-20 shrink-0">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Find text in PDF..."
+              aria-label="Find text in PDF"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#F6F7F9] border border-[#E2E6EC] text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+            />
+          </div>
+
+          <span className="text-xs text-[#6B7280] font-mono tabular-nums whitespace-nowrap">
+            {searching
+              ? '...'
+              : searchQuery.trim()
+                ? searchHits.length > 0
+                  ? `${activeHitIdx + 1}/${searchHits.length} pg`
+                  : '0 hits'
+                : ''}
+          </span>
+
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              disabled={searchHits.length === 0}
+              onClick={() => jumpToHit(-1)}
+              aria-label="Previous matching page"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-35"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={searchHits.length === 0}
+              onClick={() => jumpToHit(1)}
+              aria-label="Next matching page"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-35"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setShowSearch(false);
+              }}
+              aria-label="Close search"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Canvas + Optional Page List */}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        {showThumbnails && numPages > 0 && (
+          <aside
+            aria-label="PDF pages"
+            className="hidden sm:flex w-44 shrink-0 flex-col bg-white border-r border-[#E2E6EC] overflow-y-auto p-2.5 gap-1.5 folio-scroll"
+          >
+            {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => {
+              const active = pageNum === currentPage;
+              const isHit = searchHits.some((h) => h.pageNumber === pageNum);
+              return (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs transition-colors flex items-center justify-between ${
+                    active
+                      ? 'bg-[#EEF2F7] border-[#1E3A5F]/40 text-[#1E3A5F] font-semibold'
+                      : 'bg-white border-[#E2E6EC] text-[#4B5563] hover:bg-[#F6F7F9]'
+                  }`}
+                >
+                  <span className="tabular-nums">Page {pageNum}</span>
+                  {isHit && (
+                    <span className="text-[10px] font-medium text-[#B45309]">Match</span>
+                  )}
+                </button>
+              );
+            })}
+          </aside>
+        )}
+
+        <div
+          ref={viewportContainerRef}
+          className="flex-1 overflow-auto folio-scroll flex flex-col items-center py-4 sm:py-6 px-3"
+        >
+          {loading ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-[#4B5563] gap-2.5 py-16">
+              <Loader2 className="w-6 h-6 animate-spin text-[#1E3A5F]" />
+              <span className="text-sm font-medium">Rendering PDF...</span>
+            </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="max-w-md w-full bg-white border border-[#FECDCA] rounded-2xl p-6 text-center my-12"
+            >
+              <p className="text-sm font-semibold text-[#B42318]">Could not display PDF</p>
+              <p className="text-sm text-[#6B7280] mt-1.5">{error}</p>
+              <button
+                type="button"
+                onClick={onBack}
+                className="mt-4 min-h-[44px] px-5 rounded-xl bg-[#1E3A5F] text-white text-sm font-medium"
+              >
+                Return to Library
+              </button>
+            </div>
+          ) : (
+            <div className="relative shrink-0 bg-white shadow-[0_2px_16px_rgba(17,24,39,0.09)] rounded-sm border border-[#D8DDE6] overflow-hidden my-auto">
+              <canvas
+                ref={canvasRef}
+                data-testid="pdf-canvas"
+                data-page={currentPage}
+                data-total-pages={numPages}
+                data-zoom={Math.round(zoom * 100)}
+                data-rotation={rotation}
+                className="block"
+              />
+              {rendering && (
+                <div className="absolute inset-0 bg-white/40 pointer-events-none flex items-start justify-end p-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#1E3A5F]" />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Compact Sticky Bottom Control Bar (54px) */}
+      {!loading && !error && numPages > 0 && (
+        <footer className="shrink-0 bg-white border-t border-[#E2E6EC] px-2 sm:px-4 pb-safe z-20">
+          <div className="h-[52px] max-w-4xl mx-auto flex items-center justify-between gap-2">
+            {/* Pagination Controls */}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                aria-label="Previous page"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+
+              <form onSubmit={handlePageJumpSubmit} className="flex items-center gap-1.5 text-xs text-[#4B5563] tabular-nums">
+                <label htmlFor="pdf-page-input" className="sr-only">
+                  Page number
+                </label>
+                <input
+                  id="pdf-page-input"
+                  type="text"
+                  inputMode="numeric"
+                  value={pageInput}
+                  onChange={(e) => setPageInput(e.target.value)}
+                  onBlur={handlePageJumpSubmit}
+                  className="w-10 h-8 text-center rounded-lg border border-[#CBD2DC] bg-white text-xs font-medium text-[#111827] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/25"
+                />
+                <span className="whitespace-nowrap">of {numPages}</span>
+              </form>
+
+              <button
+                type="button"
+                disabled={currentPage >= numPages}
+                onClick={() => setCurrentPage((p) => Math.min(numPages, p + 1))}
+                aria-label="Next page"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Zoom Controls */}
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                disabled={zoom <= 0.6}
+                onClick={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.2) * 10) / 10))}
+                aria-label="Zoom out"
+                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+              >
+                <ZoomOut className="w-[18px] h-[18px]" />
+              </button>
+
+              <span className="min-w-[42px] text-center text-xs font-mono text-[#111827] tabular-nums">
+                {Math.round(zoom * 100)}%
+              </span>
+
+              <button
+                type="button"
+                disabled={zoom >= 2.2}
+                onClick={() => setZoom((z) => Math.min(2.2, Math.round((z + 0.2) * 10) / 10))}
+                aria-label="Zoom in"
+                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+              >
+                <ZoomIn className="w-[18px] h-[18px]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setZoom(1)}
+                aria-label="Fit to width"
+                title="Fit width"
+                className="hidden sm:flex min-w-[40px] min-h-[44px] items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRotation((r) => (r + 90) % 360)}
+                aria-label="Rotate page"
+                className="sm:hidden min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+              >
+                <RotateCw className="w-[17px] h-[17px]" />
+              </button>
+            </div>
+          </div>
+        </footer>
+      )}
+    </div>
+  );
+}
