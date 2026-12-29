@@ -249,7 +249,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center">
         <div className="text-center">
-          <div className="font-display text-xl font-bold text-[var(--text-ink)] tracking-tight">Folio</div>
+          <div className="font-display text-xl font-bold text-[var(--text-ink)] tracking-tight">NReader</div>
           <p className="text-xs text-[var(--text-muted)] mt-1">Loading library...</p>
         </div>
       </div>
