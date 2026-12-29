@@ -304,9 +304,10 @@ export default function App() {
   if (loadingLibrary) {
     return (
       <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center">
-        <div className="text-center">
+        <div className="text-center flex flex-col items-center">
+          <img src="/nreader-icon.png" alt="" className="w-16 h-16 object-contain nreader-logo mb-2" />
           <div className="font-display text-xl font-bold text-[var(--text-ink)] tracking-tight">NReader</div>
-          <p className="text-xs text-[var(--text-muted)] mt-1">Loading library...</p>
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-[var(--text-muted)] mt-1">PRIVATE DOCUMENT WORKSPACE</p>
         </div>
       </div>
     );
