@@ -162,10 +162,12 @@ export function LibraryView({
 
       {/* Desktop Executive Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col bg-[var(--bg-surface)] border-r border-[var(--border-line)] sticky top-0 h-screen transition-colors">
-        <div className="h-16 px-6 flex items-center border-b border-[var(--border-line)]">
-          <span className="font-display text-lg font-bold tracking-tight text-[var(--text-ink)] whitespace-nowrap shrink-0">
-            NReader
-          </span>
+        <div className="h-16 px-5 flex items-center gap-3 border-b border-[var(--border-line)]">
+          <img src="/nreader-icon.png" alt="" className="w-10 h-10 object-contain shrink-0 nreader-logo" />
+          <div className="min-w-0">
+            <div className="font-display text-[17px] font-bold tracking-tight text-[var(--text-ink)] leading-tight">NReader</div>
+            <div className="text-[9px] font-semibold tracking-[0.18em] text-[var(--text-muted)] mt-0.5">DOCUMENT WORKSPACE</div>
+          </div>
         </div>
 
         <div className="p-4">
@@ -271,9 +273,10 @@ export function LibraryView({
         {/* Compact Sticky Mobile Top Bar (52px) & Clean Desktop Top Bar */}
         <header className="sticky top-0 z-30 h-[52px] lg:h-16 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-line)] px-4 lg:px-8 flex items-center justify-between gap-4 transition-colors">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="lg:hidden font-display text-[17px] font-bold tracking-tight text-[var(--text-ink)] whitespace-nowrap shrink-0">
-              NReader
-            </span>
+            <div className="lg:hidden flex items-center gap-2 min-w-0">
+              <img src="/nreader-icon.png" alt="" className="w-9 h-9 object-contain shrink-0 nreader-logo" />
+              <span className="font-display text-[17px] font-bold tracking-tight text-[var(--text-ink)] whitespace-nowrap">NReader</span>
+            </div>
             <h1 className="hidden lg:block text-lg font-semibold text-[var(--text-ink)] tracking-tight whitespace-nowrap shrink-0">
               {FILTER_TITLES[filter]}
             </h1>
@@ -314,10 +317,13 @@ export function LibraryView({
         {/* Scrollable Workspace */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-8 pt-4 lg:pt-7 pb-28 lg:pb-12 flex flex-col">
           {/* Mobile Section Title */}
-          <div className="flex items-baseline justify-between mb-3.5 lg:hidden">
-            <h1 className="text-xl font-semibold text-[var(--text-ink)] tracking-tight">
-              {FILTER_TITLES[filter]}
-            </h1>
+          <div className="flex items-end justify-between mb-4 lg:hidden">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold text-[var(--text-ink)] tracking-tight">
+                {FILTER_TITLES[filter]}
+              </h1>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">Your files, clear and ready to read.</p>
+            </div>
             {hasLibraryFiles && (
               <span className="text-xs text-[var(--text-muted)] tabular-nums">
                 {visibleDocs.length} {visibleDocs.length === 1 ? 'item' : 'items'}
@@ -527,11 +533,12 @@ export function LibraryView({
                       <FileText className="w-5 h-5" strokeWidth={1.8} />
                     </span>
                   </div>
+                  <div className="text-[10px] font-semibold tracking-[0.2em] text-[var(--accent)] uppercase mb-1.5">NTech · NReader</div>
                   <h2 className="text-lg sm:text-xl font-semibold text-[var(--text-ink)] tracking-tight">
-                    No files yet
+                    Your reading workspace
                   </h2>
                   <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-sm mx-auto leading-relaxed">
-                    Open a PDF, Excel workbook, or document from your device. Everything stays private on your device.
+                    Open PDFs, Word documents and Excel workbooks in one focused place. On Android, choose NReader from your file manager’s Open with menu.
                   </p>
                   <div className="mt-6 flex flex-col items-center gap-2.5">
                     <button
