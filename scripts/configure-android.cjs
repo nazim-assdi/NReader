@@ -65,7 +65,7 @@ function configureAndroid() {
   fs.mkdirSync(drawableDir, { recursive: true });
   fs.writeFileSync(path.join(drawableDir, 'nreader_launcher_legacy.png'), icon);
 
-  const foregroundXml = `<?xml version="1.0" encoding="utf-8"?>\\n<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/nreader_launcher_legacy" android:inset="17%" />\\n`;
+  const foregroundXml = `<?xml version="1.0" encoding="utf-8"?>\n<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/nreader_launcher_legacy" android:inset="17%" />\n`;
   const drawableXmlDir = path.join(resDir, 'drawable');
   fs.mkdirSync(drawableXmlDir, { recursive: true });
   fs.writeFileSync(path.join(drawableXmlDir, 'nreader_launcher_foreground.xml'), foregroundXml);
@@ -73,25 +73,25 @@ function configureAndroid() {
   const valuesDir = path.join(resDir, 'values');
   fs.mkdirSync(valuesDir, { recursive: true });
   const colorsPath = path.join(valuesDir, 'colors.xml');
-  let colors = fs.existsSync(colorsPath) ? fs.readFileSync(colorsPath, 'utf8') : '<resources>\\n</resources>\\n';
+  let colors = fs.existsSync(colorsPath) ? fs.readFileSync(colorsPath, 'utf8') : '<resources>\n</resources>\n';
   if (!colors.includes('name="nreader_launcher_background"')) {
-    colors = colors.replace('</resources>', '    <color name="nreader_launcher_background">#102F52</color>\\n</resources>');
+    colors = colors.replace('</resources>', '    <color name="nreader_launcher_background">#102F52</color>\n</resources>');
   }
   fs.writeFileSync(colorsPath, colors);
 
   const adaptiveDir = path.join(resDir, 'mipmap-anydpi-v26');
   fs.mkdirSync(adaptiveDir, { recursive: true });
-  const adaptiveIcon = `<?xml version="1.0" encoding="utf-8"?>\\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n    <background android:drawable="@color/nreader_launcher_background" />\\n    <foreground android:drawable="@drawable/nreader_launcher_foreground" />\\n</adaptive-icon>\\n`;
+  const adaptiveIcon = `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/nreader_launcher_background" />\n    <foreground android:drawable="@drawable/nreader_launcher_foreground" />\n</adaptive-icon>\n`;
   fs.writeFileSync(path.join(adaptiveDir, 'ic_launcher.xml'), adaptiveIcon);
   fs.writeFileSync(path.join(adaptiveDir, 'ic_launcher_round.xml'), adaptiveIcon);
 
   const stringsPath = path.join(valuesDir, 'strings.xml');
   if (fs.existsSync(stringsPath)) {
     let strings = fs.readFileSync(stringsPath, 'utf8');
-    if (/<string name="app_name">[\\s\\S]*?<\\/string>/.test(strings)) {
-      strings = strings.replace(/<string name="app_name">[\\s\\S]*?<\\/string>/, '<string name="app_name">NReader</string>');
+    if (/<string name="app_name">[\s\S]*?<\/string>/.test(strings)) {
+      strings = strings.replace(/<string name="app_name">[\s\S]*?<\/string>/, '<string name="app_name">NReader</string>');
     } else {
-      strings = strings.replace('</resources>', '    <string name="app_name">NReader</string>\\n</resources>');
+      strings = strings.replace('</resources>', '    <string name="app_name">NReader</string>\n</resources>');
     }
     fs.writeFileSync(stringsPath, strings);
   }
@@ -132,13 +132,13 @@ function configureAndroid() {
     { action: 'android.intent.action.SEND_MULTIPLE' },
   ].map(({ action, label }) => {
     const labelAttribute = label ? ` android:label="${label}"` : '';
-    const data = mimeTypes.map((mime) => `        <data android:mimeType="${mime}" />`).join('\\n');
-    return `    <intent-filter${labelAttribute}>\\n        <action android:name="${action}" />\\n        <category android:name="android.intent.category.DEFAULT" />\\n${action.endsWith('.VIEW') ? '        <category android:name="android.intent.category.BROWSABLE" />\\n' : ''}${data}\\n    </intent-filter>`;
-  }).join('\\n');
+    const data = mimeTypes.map((mime) => `        <data android:mimeType="${mime}" />`).join('\n');
+    return `    <intent-filter${labelAttribute}>\n        <action android:name="${action}" />\n        <category android:name="android.intent.category.DEFAULT" />\n${action.endsWith('.VIEW') ? '        <category android:name="android.intent.category.BROWSABLE" />\n' : ''}${data}\n    </intent-filter>`;
+  }).join('\n');
 
   let activityBody = activityMatch[2];
   if (!activityBody.includes('NREADER_FILE_ASSOCIATIONS')) {
-    activityBody += `\\n            <!-- NREADER_FILE_ASSOCIATIONS -->\\n${filters}\\n`;
+    activityBody += `\n            <!-- NREADER_FILE_ASSOCIATIONS -->\n${filters}\n`;
   }
   manifest = manifest.replace(activityRegex, `${activityOpen}${activityBody}</activity>`);
   fs.writeFileSync(manifestPath, manifest);
@@ -150,17 +150,17 @@ function configureAndroid() {
   let mainActivity = fs.readFileSync(mainActivityPath, 'utf8');
   if (!mainActivity.includes('registerPlugin(NReaderFilesPlugin.class)')) {
       if (!mainActivity.includes('import android.os.Bundle;')) {
-      mainActivity = mainActivity.replace(/(package [^;]+;)/, '$1\\n\\nimport android.os.Bundle;');
+      mainActivity = mainActivity.replace(/(package [^;]+;)/, '$1\n\nimport android.os.Bundle;');
     }
     if (/protected void onCreate\(Bundle savedInstanceState\)/.test(mainActivity)) {
       mainActivity = mainActivity.replace(
         /(protected void onCreate\(Bundle savedInstanceState\)\s*\{)/,
-        '$1\\n        registerPlugin(NReaderFilesPlugin.class);'
+        '$1\n        registerPlugin(NReaderFilesPlugin.class);'
       );
     } else {
       const classPattern = /(public class MainActivity extends BridgeActivity\s*\{)/;
       if (!classPattern.test(mainActivity)) throw new Error('MainActivity.java has an unexpected structure.');
-      mainActivity = mainActivity.replace(classPattern, `$1\\n    @Override\\n    protected void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(NReaderFilesPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }\\n`);
+      mainActivity = mainActivity.replace(classPattern, `$1\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        registerPlugin(NReaderFilesPlugin.class);\n        super.onCreate(savedInstanceState);\n    }\n`);
     }
     fs.writeFileSync(mainActivityPath, mainActivity);
   }
