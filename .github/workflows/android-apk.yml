@@ -35,6 +35,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-package-lock --no-audit --no-fund
 
+      - name: Prepare NReader icon assets
+        run: node scripts/configure-android.cjs prepare
+
       - name: Build NReader web app
         run: npm run build
 
@@ -43,6 +46,9 @@ jobs:
 
       - name: Sync NReader into Android
         run: npx cap sync android
+
+      - name: Configure NReader Android identity and file associations
+        run: node scripts/configure-android.cjs android
 
       - name: Build debug APK
         run: |
