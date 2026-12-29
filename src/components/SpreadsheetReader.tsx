@@ -4,14 +4,16 @@ import {
   ArrowLeft,
   ArrowUp,
   ArrowUpDown,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Download,
   Search,
   Star,
+  Sun,
   X,
 } from 'lucide-react';
-import type { CellCoord, DocumentItem, ParsedWorkbook } from '../types/document';
+import type { AppTheme, CellCoord, DocumentItem, ParsedWorkbook } from '../types/document';
 import { rowsToCsv } from '../utils/fileHelpers';
 import {
   calculateColumnStats,
@@ -25,11 +27,13 @@ import {
 
 interface SpreadsheetReaderProps {
   doc: DocumentItem;
+  appTheme: AppTheme;
+  onToggleTheme: () => void;
   onBack: () => void;
   onToggleStar: (id: string) => void;
 }
 
-export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetReaderProps) {
+export function SpreadsheetReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar }: SpreadsheetReaderProps) {
   const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeSheetIdx, setActiveSheetIdx] = useState(0);
@@ -149,21 +153,21 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
   const activeMatchCoord = matches[activeMatchIdx];
 
   return (
-    <div className="h-screen flex flex-col bg-[#F6F7F9] text-[#111827]">
+    <div className="h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] transition-colors">
       {/* Compact Sticky Header (52px) */}
-      <header className="h-[52px] shrink-0 bg-white border-b border-[#E2E6EC] px-2 sm:px-4 flex items-center justify-between gap-2 z-30">
+      <header className="h-[52px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-2 sm:px-4 flex items-center justify-between gap-2 z-30 transition-colors">
         <div className="flex items-center gap-1 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to library"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-ink)] hover:bg-[var(--bg-surface-subtle)] transition-colors shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0 pr-2">
-            <h1 className="text-sm font-semibold text-[#111827] truncate">{doc.name}</h1>
-            <p className="text-[11px] text-[#6B7280] leading-none mt-0.5 tabular-nums hidden sm:block">
+            <h1 className="text-sm font-semibold text-[var(--text-ink)] truncate">{doc.name}</h1>
+            <p className="text-[11px] text-[var(--text-muted)] leading-none mt-0.5 tabular-nums hidden sm:block">
               Excel · {workbook ? `${workbook.sheetNames.length} sheets` : doc.metaSummary}
               {activeSheet ? ` · ${activeSheet.rowCount} rows × ${activeSheet.colCount} cols` : ''}
             </p>
@@ -171,6 +175,20 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
         </div>
 
         <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={appTheme === 'sepia' ? 'Switch to light theme' : 'Switch to sepia theme'}
+            title={appTheme === 'sepia' ? 'Light theme' : 'Sepia theme'}
+            className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
+          >
+            {appTheme === 'sepia' ? (
+              <Sun className="w-[18px] h-[18px] text-[var(--accent)]" />
+            ) : (
+              <BookOpen className="w-[18px] h-[18px]" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -183,7 +201,9 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
             aria-label="Search cells"
             aria-pressed={showSearch}
             className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors ${
-              showSearch ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+              showSearch
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]'
             }`}
           >
             <Search className="w-[18px] h-[18px]" />
@@ -195,7 +215,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
             disabled={!activeSheet}
             aria-label="Export active sheet as CSV"
             title="Export CSV"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-35 transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-35 transition-colors"
           >
             <Download className="w-[18px] h-[18px]" />
           </button>
@@ -204,11 +224,11 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
             type="button"
             onClick={() => onToggleStar(doc.id)}
             aria-label={doc.starred ? 'Remove star' : 'Star workbook'}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F1F3F6] transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[var(--bg-surface-subtle)] transition-colors"
           >
             <Star
               className={`w-[18px] h-[18px] ${
-                doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[#4B5563]'
+                doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[var(--text-secondary)]'
               }`}
             />
           </button>
@@ -217,9 +237,9 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
 
       {/* Expandable Search Bar */}
       {showSearch && (
-        <div className="bg-white border-b border-[#E2E6EC] px-3 sm:px-4 py-2 flex items-center gap-2 z-20 shrink-0">
+        <div className="bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-3 sm:px-4 py-2 flex items-center gap-2 z-20 shrink-0 transition-colors">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="search"
@@ -227,10 +247,10 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search cell values or formulas..."
               aria-label="Search cell values"
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#F6F7F9] border border-[#E2E6EC] text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-line)] text-sm text-[var(--text-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)]"
             />
           </div>
-          <span className="text-xs font-mono text-[#6B7280] tabular-nums whitespace-nowrap">
+          <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums whitespace-nowrap">
             {searchQuery.trim()
               ? matches.length > 0
                 ? `${activeMatchIdx + 1}/${matches.length}`
@@ -242,7 +262,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
             disabled={matches.length === 0}
             onClick={() => jumpToMatch(-1)}
             aria-label="Previous match"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-35"
+            className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-35"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -251,7 +271,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
             disabled={matches.length === 0}
             onClick={() => jumpToMatch(1)}
             aria-label="Next match"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-35"
+            className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-35"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -262,7 +282,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
               setShowSearch(false);
             }}
             aria-label="Close cell search"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6]"
+            className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -271,19 +291,19 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
 
       {/* Formula / Cell Inspection Bar */}
       {activeSheet && (
-        <div className="bg-[#FAFBFD] border-b border-[#E2E6EC] px-3 sm:px-4 h-10 shrink-0 flex items-center gap-2.5 text-xs overflow-x-auto no-scrollbar">
+        <div className="bg-[var(--bg-row-alt)] border-b border-[var(--border-line)] px-3 sm:px-4 h-10 shrink-0 flex items-center gap-2.5 text-xs overflow-x-auto no-scrollbar transition-colors">
           <span
             data-testid="formula-cell-ref"
-            className="font-mono font-medium text-[#1E3A5F] bg-[#EEF2F7] px-2 py-0.5 rounded shrink-0 tabular-nums"
+            className="font-mono font-medium text-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 rounded shrink-0 tabular-nums"
           >
             {formatCellRef(selectedCell.row, selectedCell.col)}
           </span>
-          <span className="text-[#6B7280] font-mono select-none shrink-0" aria-hidden="true">
+          <span className="text-[var(--text-muted)] font-mono select-none shrink-0" aria-hidden="true">
             fx
           </span>
           <span
             data-testid="formula-bar-value"
-            className="font-mono text-[#111827] truncate flex-1 min-w-[120px]"
+            className="font-mono text-[var(--text-ink)] truncate flex-1 min-w-[120px]"
             title={selectedCellObj?.formula ?? selectedCellObj?.formatted ?? ''}
           >
             {selectedCellObj?.formula
@@ -292,7 +312,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
           </span>
 
           {colStats && (
-            <div className="hidden md:flex items-center gap-3 pl-3 border-l border-[#E2E6EC] text-[11px] text-[#4B5563] font-mono tabular-nums shrink-0">
+            <div className="hidden md:flex items-center gap-3 pl-3 border-l border-[var(--border-line)] text-[11px] text-[var(--text-secondary)] font-mono tabular-nums shrink-0">
               <span>Sum {formatStat(colStats.sum)}</span>
               <span>Avg {formatStat(colStats.average)}</span>
               <span>Min {formatStat(colStats.min)}</span>
@@ -305,31 +325,31 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
       {/* Error State or Grid */}
       {error ? (
         <div className="flex-1 flex items-center justify-center p-6">
-          <div role="alert" className="max-w-md w-full bg-white border border-[#FECDCA] rounded-2xl p-6 text-center">
+          <div role="alert" className="max-w-md w-full bg-[var(--bg-surface)] border border-[#FECDCA] rounded-2xl p-6 text-center">
             <p className="text-sm font-semibold text-[#B42318]">Could not open spreadsheet</p>
-            <p className="text-sm text-[#6B7280] mt-1.5">{error}</p>
+            <p className="text-sm text-[var(--text-muted)] mt-1.5">{error}</p>
             <button
               type="button"
               onClick={onBack}
-              className="mt-4 min-h-[44px] px-5 rounded-xl bg-[#1E3A5F] text-white text-sm font-medium"
+              className="mt-4 min-h-[44px] px-5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium"
             >
               Return to Library
             </button>
           </div>
         </div>
       ) : !activeSheet || activeSheet.rowCount === 0 ? (
-        <div className="flex-1 flex items-center justify-center p-6 text-sm text-[#6B7280]">
+        <div className="flex-1 flex items-center justify-center p-6 text-sm text-[var(--text-muted)]">
           This sheet is empty.
         </div>
       ) : (
-        <div className="flex-1 min-h-0 overflow-auto folio-scroll bg-white">
+        <div className="flex-1 min-h-0 overflow-auto folio-scroll bg-[var(--bg-surface)] transition-colors">
           <table className="border-collapse text-[13px] w-max min-w-full">
             <thead className="sticky top-0 z-20">
               <tr>
                 {/* Corner index cell */}
                 <th
                   scope="col"
-                  className="sticky left-0 z-30 w-11 min-w-[44px] h-9 bg-[#F1F3F6] border-b border-r border-[#CBD2DC] text-[11px] font-mono font-medium text-[#6B7280]"
+                  className="sticky left-0 z-30 w-11 min-w-[44px] h-9 bg-[var(--bg-header-cell)] border-b border-r border-[var(--border-strong)] text-[11px] font-mono font-medium text-[var(--text-muted)]"
                   aria-label="Row number"
                 />
                 {Array.from({ length: activeSheet.colCount }, (_, cIdx) => {
@@ -340,7 +360,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
                       key={cIdx}
                       scope="col"
                       style={{ width, minWidth: width }}
-                      className="h-9 bg-[#F1F3F6] border-b border-r border-[#CBD2DC] p-0 select-none"
+                      className="h-9 bg-[var(--bg-header-cell)] border-b border-r border-[var(--border-strong)] p-0 select-none"
                     >
                       <button
                         type="button"
@@ -348,8 +368,8 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
                         aria-label={`Sort column ${colIndexToLetter(cIdx)}`}
                         className={`w-full h-full px-2 flex items-center justify-center gap-1 text-[11px] font-mono font-medium transition-colors ${
                           isSorted
-                            ? 'text-[#1E3A5F] bg-[#E5ECF4]'
-                            : 'text-[#4B5563] hover:bg-[#E7EBF0]'
+                            ? 'text-[var(--accent)] bg-[var(--bg-surface-hover)]'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
                         }`}
                       >
                         <span>{colIndexToLetter(cIdx)}</span>
@@ -376,15 +396,15 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
                     key={rIdx}
                     className={
                       isHeaderRow
-                        ? 'bg-[#F8FAFC]'
+                        ? 'bg-[var(--bg-row-alt)]'
                         : rIdx % 2 === 0
-                          ? 'bg-[#FCFDFE]'
-                          : 'bg-white'
+                          ? 'bg-[var(--bg-row-alt)]'
+                          : 'bg-[var(--bg-surface)]'
                     }
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 w-11 min-w-[44px] h-9 bg-[#F6F7F9] border-b border-r border-[#E2E6EC] text-[11px] font-mono font-normal text-[#6B7280] tabular-nums select-none"
+                      className="sticky left-0 z-10 w-11 min-w-[44px] h-9 bg-[var(--bg-header-cell)] border-b border-r border-[var(--border-line)] text-[11px] font-mono font-normal text-[var(--text-muted)] tabular-nums select-none"
                     >
                       {rIdx + 1}
                     </th>
@@ -402,15 +422,15 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
                         <td
                           key={cIdx}
                           onClick={() => setSelectedCell({ row: rIdx, col: cIdx })}
-                          className={`h-9 px-2.5 border-b border-r border-[#E8ECF2] whitespace-nowrap cursor-cell transition-colors ${
+                          className={`h-9 px-2.5 border-b border-r border-[var(--border-cell)] whitespace-nowrap cursor-cell transition-colors ${
                             isRightAligned ? 'text-right font-mono tabular-nums text-[12.5px]' : 'text-left'
-                          } ${isHeaderRow ? 'font-semibold text-[#111827]' : 'text-[#1F2937]'} ${
+                          } ${isHeaderRow ? 'font-semibold text-[var(--text-ink)]' : 'text-[var(--text-ink)]'} ${
                             isActiveMatch
                               ? 'bg-[#FDE68A] ring-2 ring-inset ring-[#D97706]'
                               : isMatch
                                 ? 'bg-[#FEF9C3]'
                                 : isSelected
-                                  ? 'bg-[#EEF2F7] ring-2 ring-inset ring-[#1E3A5F]'
+                                  ? 'bg-[var(--accent-soft)] ring-2 ring-inset ring-[var(--accent)]'
                                   : ''
                           }`}
                         >
@@ -428,7 +448,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
 
       {/* Compact Mobile Stats Strip when numeric column selected */}
       {colStats && (
-        <div className="md:hidden bg-[#FAFBFD] border-t border-[#E2E6EC] px-3 py-1.5 flex items-center gap-4 text-[11px] font-mono text-[#4B5563] tabular-nums overflow-x-auto no-scrollbar shrink-0">
+        <div className="md:hidden bg-[var(--bg-row-alt)] border-t border-[var(--border-line)] px-3 py-1.5 flex items-center gap-4 text-[11px] font-mono text-[var(--text-secondary)] tabular-nums overflow-x-auto no-scrollbar shrink-0">
           <span>Sum: {formatStat(colStats.sum)}</span>
           <span>Avg: {formatStat(colStats.average)}</span>
           <span>Count: {colStats.numericCount}</span>
@@ -439,7 +459,7 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
       {workbook && workbook.sheetNames.length > 0 && (
         <footer
           aria-label="Workbook sheets"
-          className="shrink-0 bg-[#F6F7F9] border-t border-[#E2E6EC] px-2 sm:px-4 pb-safe z-20"
+          className="shrink-0 bg-[var(--bg-canvas)] border-t border-[var(--border-line)] px-2 sm:px-4 pb-safe z-20 transition-colors"
         >
           <div className="flex items-center gap-1 h-[48px] overflow-x-auto no-scrollbar">
             {workbook.sheetNames.map((name, idx) => {
@@ -452,8 +472,8 @@ export function SpreadsheetReader({ doc, onBack, onToggleStar }: SpreadsheetRead
                   aria-current={active ? 'true' : undefined}
                   className={`min-h-[36px] px-3.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors border ${
                     active
-                      ? 'bg-white border-[#CBD2DC] text-[#0E6E3A] font-semibold shadow-[0_1px_2px_rgba(17,24,39,0.05)]'
-                      : 'bg-transparent border-transparent text-[#4B5563] font-medium hover:bg-white/60 hover:text-[#111827]'
+                      ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[#0E6E3A] font-semibold shadow-[0_1px_2px_rgba(17,24,39,0.05)]'
+                      : 'bg-transparent border-transparent text-[var(--text-secondary)] font-medium hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-ink)]'
                   }`}
                 >
                   {name}

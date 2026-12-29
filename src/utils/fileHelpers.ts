@@ -198,3 +198,25 @@ export function createDocumentId(): string {
   }
   return `doc_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
+
+export function getMostRecentDocument(docs: DocumentItem[]): DocumentItem | null {
+  let latest: DocumentItem | null = null;
+  for (const doc of docs) {
+    if (doc.lastOpenedAt === null) continue;
+    if (!latest || (latest.lastOpenedAt ?? 0) < doc.lastOpenedAt) {
+      latest = doc;
+    }
+  }
+  return latest;
+}
+
+export function estimateReadTime(doc: Pick<DocumentItem, 'category' | 'metaSummary'>): string | null {
+  if (doc.category === 'spreadsheet') return null;
+  const match = doc.metaSummary.replace(/,/g, '').match(/(\d+)\s+(word|page)/i);
+  if (!match) return null;
+  const count = Number(match[1]);
+  if (!Number.isFinite(count) || count <= 0) return null;
+  const unit = match[2].toLowerCase();
+  const minutes = unit === 'page' ? Math.max(1, Math.round(count * 1.5)) : Math.max(1, Math.ceil(count / 200));
+  return `${minutes} min read`;
+}

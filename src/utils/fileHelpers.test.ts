@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   countWords,
+  estimateReadTime,
   filterAndSortDocuments,
   formatFileSize,
   formatRelativeDate,
   getCategoryForExtension,
   getFileExtension,
+  getMostRecentDocument,
   isSafeUrl,
   isSupportedExtension,
   rowsToCsv,
@@ -61,7 +63,7 @@ test('filterAndSortDocuments filters by category, starred, and query', () => {
       updatedAt: 1000,
       lastOpenedAt: 3000,
       starred: true,
-      source: 'sample',
+      source: 'uploaded',
       metaSummary: '4 pages',
     },
     {
@@ -73,7 +75,7 @@ test('filterAndSortDocuments filters by category, starred, and query', () => {
       updatedAt: 2000,
       lastOpenedAt: null,
       starred: false,
-      source: 'sample',
+      source: 'uploaded',
       metaSummary: '3 sheets',
     },
     {
@@ -85,7 +87,7 @@ test('filterAndSortDocuments filters by category, starred, and query', () => {
       updatedAt: 1500,
       lastOpenedAt: 2500,
       starred: false,
-      source: 'sample',
+      source: 'uploaded',
       metaSummary: '850 words',
     },
   ];
@@ -107,4 +109,53 @@ test('isSafeUrl allows safe protocols and rejects javascript urls', () => {
 test('countWords handles spacing cleanly', () => {
   assert.equal(countWords('   '), 0);
   assert.equal(countWords('One   two\nthree'), 3);
+});
+
+test('estimateReadTime computes reading time for PDFs and docs and skips spreadsheets', () => {
+  assert.equal(estimateReadTime({ category: 'document', metaSummary: '385 words' }), '2 min read');
+  assert.equal(estimateReadTime({ category: 'pdf', metaSummary: '4 pages' }), '6 min read');
+  assert.equal(estimateReadTime({ category: 'spreadsheet', metaSummary: '3 sheets' }), null);
+});
+
+test('getMostRecentDocument returns the latest opened document', () => {
+  const docs: DocumentItem[] = [
+    {
+      id: 'a',
+      name: 'A.pdf',
+      extension: 'pdf',
+      category: 'pdf',
+      sizeBytes: 100,
+      updatedAt: 10,
+      lastOpenedAt: 200,
+      starred: false,
+      source: 'uploaded',
+      metaSummary: '1 page',
+    },
+    {
+      id: 'b',
+      name: 'B.docx',
+      extension: 'docx',
+      category: 'document',
+      sizeBytes: 100,
+      updatedAt: 20,
+      lastOpenedAt: 500,
+      starred: false,
+      source: 'uploaded',
+      metaSummary: '100 words',
+    },
+    {
+      id: 'c',
+      name: 'C.md',
+      extension: 'md',
+      category: 'document',
+      sizeBytes: 100,
+      updatedAt: 30,
+      lastOpenedAt: null,
+      starred: false,
+      source: 'uploaded',
+      metaSummary: '50 words',
+    },
+  ];
+  assert.equal(getMostRecentDocument(docs)?.id, 'b');
+  assert.equal(getMostRecentDocument([docs[2]]), null);
 });

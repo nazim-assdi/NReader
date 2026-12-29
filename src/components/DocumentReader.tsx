@@ -194,7 +194,7 @@ export function DocumentReader({
       setHtmlToc([]);
       setPlainText('');
 
-      // Pre-populated rich sample HTML
+      // Pre-populated HTML content
       if (doc.htmlContent) {
         const clean = DOMPurify.sanitize(doc.htmlContent);
         const { htmlWithIds, toc } = extractHtmlHeadings(clean);
@@ -331,19 +331,19 @@ export function DocumentReader({
   return (
     <div className={`h-screen flex flex-col ${theme.outer} text-[#111827] transition-colors`}>
       {/* Compact Sticky Header (52px) */}
-      <header className="h-[52px] shrink-0 bg-white border-b border-[#E2E6EC] px-2 sm:px-4 flex items-center justify-between gap-2 z-30">
+      <header className="h-[52px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-2 sm:px-4 flex items-center justify-between gap-2 z-30 transition-colors">
         <div className="flex items-center gap-1 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to library"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-ink)] hover:bg-[var(--bg-surface-subtle)] transition-colors shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0 pr-2">
-            <h1 className="text-sm font-semibold text-[#111827] truncate">{doc.name}</h1>
-            <p className="text-[11px] text-[#6B7280] leading-none mt-0.5 tabular-nums hidden sm:block">
+            <h1 className="text-sm font-semibold text-[var(--text-ink)] truncate">{doc.name}</h1>
+            <p className="text-[11px] text-[var(--text-muted)] leading-none mt-0.5 tabular-nums hidden sm:block">
               Document · {doc.metaSummary}
             </p>
           </div>
@@ -360,7 +360,9 @@ export function DocumentReader({
               aria-label="Table of contents"
               aria-pressed={showToc}
               className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors ${
-                showToc ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+                showToc
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]'
               }`}
             >
               <List className="w-[18px] h-[18px]" />
@@ -379,7 +381,9 @@ export function DocumentReader({
             aria-label="Search document"
             aria-pressed={showSearch}
             className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors ${
-              showSearch ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+              showSearch
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]'
             }`}
           >
             <Search className="w-[18px] h-[18px]" />
@@ -394,7 +398,9 @@ export function DocumentReader({
             aria-label="Display settings"
             aria-pressed={showSettings}
             className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors ${
-              showSettings ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+              showSettings
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]'
             }`}
           >
             <Type className="w-[18px] h-[18px]" />
@@ -404,11 +410,11 @@ export function DocumentReader({
             type="button"
             onClick={() => onToggleStar(doc.id)}
             aria-label={doc.starred ? 'Remove star' : 'Star document'}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F1F3F6] transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[var(--bg-surface-subtle)] transition-colors"
           >
             <Star
               className={`w-[18px] h-[18px] ${
-                doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[#4B5563]'
+                doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[var(--text-secondary)]'
               }`}
             />
           </button>
@@ -417,9 +423,9 @@ export function DocumentReader({
 
       {/* Expandable Search Bar */}
       {showSearch && (
-        <div className="bg-white border-b border-[#E2E6EC] px-3 sm:px-4 py-2 flex items-center gap-2 z-20 shrink-0">
+        <div className="bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-3 sm:px-4 py-2 flex items-center gap-2 z-20 shrink-0 transition-colors">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="search"
@@ -427,10 +433,10 @@ export function DocumentReader({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Find text in document..."
               aria-label="Find text in document"
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#F6F7F9] border border-[#E2E6EC] text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-line)] text-sm text-[var(--text-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)]"
             />
           </div>
-          <span className="text-xs font-mono text-[#6B7280] tabular-nums whitespace-nowrap">
+          <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums whitespace-nowrap">
             {searchQuery.trim() ? `${matchCount} ${matchCount === 1 ? 'hit' : 'hits'}` : ''}
           </span>
           <button
@@ -440,7 +446,7 @@ export function DocumentReader({
               setShowSearch(false);
             }}
             aria-label="Close document search"
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6]"
+            className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -452,16 +458,16 @@ export function DocumentReader({
         <div
           role="region"
           aria-label="Reading display settings"
-          className="bg-white border-b border-[#E2E6EC] px-4 py-3 z-20 shrink-0"
+          className="bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-4 py-3 z-20 shrink-0 transition-colors"
         >
           <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
             {/* Font Family */}
-            <div className="flex items-center p-1 bg-[#F1F3F6] rounded-lg">
+            <div className="flex items-center p-1 bg-[var(--bg-surface-subtle)] rounded-lg">
               <button
                 type="button"
                 onClick={() => onReadingFontChange('serif')}
                 className={`px-3 py-1.5 rounded-md text-xs font-serif font-medium transition-colors ${
-                  readingFont === 'serif' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#4B5563]'
+                  readingFont === 'serif' ? 'bg-[var(--bg-surface)] text-[var(--text-ink)] shadow-xs' : 'text-[var(--text-secondary)]'
                 }`}
               >
                 Serif
@@ -470,7 +476,7 @@ export function DocumentReader({
                 type="button"
                 onClick={() => onReadingFontChange('sans')}
                 className={`px-3 py-1.5 rounded-md text-xs font-sans font-medium transition-colors ${
-                  readingFont === 'sans' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#4B5563]'
+                  readingFont === 'sans' ? 'bg-[var(--bg-surface)] text-[var(--text-ink)] shadow-xs' : 'text-[var(--text-secondary)]'
                 }`}
               >
                 Sans
@@ -484,11 +490,11 @@ export function DocumentReader({
                 disabled={fontSizePx <= 13}
                 onClick={() => onFontSizeChange(Math.max(13, fontSizePx - 1))}
                 aria-label="Decrease font size"
-                className="w-9 h-9 rounded-lg border border-[#E2E6EC] flex items-center justify-center text-[#111827] hover:bg-[#F6F7F9] disabled:opacity-35"
+                className="w-9 h-9 rounded-lg border border-[var(--border-line)] flex items-center justify-center text-[var(--text-ink)] hover:bg-[var(--bg-canvas)] disabled:opacity-35"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="w-11 text-center text-xs font-mono text-[#111827] tabular-nums">
+              <span className="w-11 text-center text-xs font-mono text-[var(--text-ink)] tabular-nums">
                 {fontSizePx}px
               </span>
               <button
@@ -496,7 +502,7 @@ export function DocumentReader({
                 disabled={fontSizePx >= 24}
                 onClick={() => onFontSizeChange(Math.min(24, fontSizePx + 1))}
                 aria-label="Increase font size"
-                className="w-9 h-9 rounded-lg border border-[#E2E6EC] flex items-center justify-center text-[#111827] hover:bg-[#F6F7F9] disabled:opacity-35"
+                className="w-9 h-9 rounded-lg border border-[var(--border-line)] flex items-center justify-center text-[var(--text-ink)] hover:bg-[var(--bg-canvas)] disabled:opacity-35"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -523,11 +529,11 @@ export function DocumentReader({
                     aria-pressed={paperTheme === t}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-colors ${
                       paperTheme === t
-                        ? 'border-[#1E3A5F] bg-[#EEF2F7] text-[#1E3A5F]'
-                        : 'border-[#E2E6EC] bg-white text-[#4B5563] hover:bg-[#F6F7F9]'
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'border-[var(--border-line)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]'
                     }`}
                   >
-                    <span className={`w-3 h-3 rounded-full border border-[#CBD2DC] ${swatches[t]}`} aria-hidden="true" />
+                    <span className={`w-3 h-3 rounded-full border border-[var(--border-strong)] ${swatches[t]}`} aria-hidden="true" />
                     <span>{labels[t]}</span>
                   </button>
                 );
@@ -539,7 +545,7 @@ export function DocumentReader({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] inline-flex items-center gap-1.5"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] inline-flex items-center gap-1.5"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-[#0E6E3A]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -547,7 +553,7 @@ export function DocumentReader({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] items-center gap-1.5"
+                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] items-center gap-1.5"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print</span>
@@ -563,17 +569,17 @@ export function DocumentReader({
         {showToc && toc.length > 0 && (
           <aside
             aria-label="Table of contents"
-            className="absolute inset-y-0 left-0 z-20 w-72 max-w-[82vw] sm:static sm:w-64 bg-white border-r border-[#E2E6EC] shadow-lg sm:shadow-none flex flex-col overflow-y-auto p-4 folio-scroll"
+            className="absolute inset-y-0 left-0 z-20 w-72 max-w-[82vw] sm:static sm:w-64 bg-[var(--bg-surface)] border-r border-[var(--border-line)] shadow-lg sm:shadow-none flex flex-col overflow-y-auto p-4 folio-scroll"
           >
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-xs font-semibold text-[#4B5563]">Contents</h2>
+              <h2 className="text-xs font-semibold text-[var(--text-secondary)]">Contents</h2>
               <button
                 type="button"
                 onClick={() => setShowToc(false)}
                 aria-label="Close table of contents"
-                className="sm:hidden p-1 rounded-lg hover:bg-[#F1F3F6]"
+                className="sm:hidden p-1 rounded-lg hover:bg-[var(--bg-surface-subtle)]"
               >
-                <X className="w-4 h-4 text-[#6B7280]" />
+                <X className="w-4 h-4 text-[var(--text-muted)]" />
               </button>
             </div>
             <nav className="space-y-0.5">
@@ -582,8 +588,8 @@ export function DocumentReader({
                   key={h.id}
                   type="button"
                   onClick={() => scrollToHeading(h.id)}
-                  className={`w-full text-left py-2 px-2.5 rounded-lg text-xs hover:bg-[#F1F3F6] text-[#374151] hover:text-[#111827] transition-colors leading-snug ${
-                    h.level === 3 ? 'pl-6 text-[#6B7280]' : h.level === 2 ? 'pl-3.5 font-medium' : 'font-semibold'
+                  className={`w-full text-left py-2 px-2.5 rounded-lg text-xs hover:bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-ink)] transition-colors leading-snug ${
+                    h.level === 3 ? 'pl-6 text-[var(--text-muted)]' : h.level === 2 ? 'pl-3.5 font-medium' : 'font-semibold'
                   }`}
                 >
                   {h.text}

@@ -5,9 +5,9 @@ const DB_VERSION = 1;
 const STORE_DOCS = 'documents';
 
 const PREFS_KEY = 'folio_reader_prefs_v1';
-const SAMPLE_META_KEY = 'folio_reader_sample_meta_v1';
 
 export const DEFAULT_PREFS: ReaderPreferences = {
+  appTheme: 'light',
   paperTheme: 'paper',
   readingFont: 'serif',
   fontSizePx: 16,
@@ -15,19 +15,13 @@ export const DEFAULT_PREFS: ReaderPreferences = {
   sortBy: 'recent',
 };
 
-export interface SampleMetaOverride {
-  starred?: boolean;
-  lastOpenedAt?: number | null;
-  name?: string;
-  deleted?: boolean;
-}
-
 export function loadPreferences(): ReaderPreferences {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<ReaderPreferences>;
     return {
+      appTheme: parsed.appTheme === 'sepia' || parsed.appTheme === 'light' ? parsed.appTheme : DEFAULT_PREFS.appTheme,
       paperTheme:
         parsed.paperTheme === 'paper' || parsed.paperTheme === 'crisp' || parsed.paperTheme === 'sepia'
           ? parsed.paperTheme
@@ -51,26 +45,6 @@ export function loadPreferences(): ReaderPreferences {
 export function savePreferences(prefs: ReaderPreferences): void {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function loadSampleOverrides(): Record<string, SampleMetaOverride> {
-  try {
-    const raw = localStorage.getItem(SAMPLE_META_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw) as Record<string, SampleMetaOverride>;
-  } catch {
-    return {};
-  }
-}
-
-export function saveSampleOverride(id: string, patch: SampleMetaOverride): void {
-  try {
-    const current = loadSampleOverrides();
-    current[id] = { ...(current[id] ?? {}), ...patch };
-    localStorage.setItem(SAMPLE_META_KEY, JSON.stringify(current));
   } catch {
     // Ignore storage quota errors
   }

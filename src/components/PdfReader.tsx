@@ -3,6 +3,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   ArrowLeft,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -12,16 +13,19 @@ import {
   RotateCw,
   Search,
   Star,
+  Sun,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { DocumentItem } from '../types/document';
+import type { AppTheme, DocumentItem } from '../types/document';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
 interface PdfReaderProps {
   doc: DocumentItem;
+  appTheme: AppTheme;
+  onToggleTheme: () => void;
   onBack: () => void;
   onToggleStar: (id: string) => void;
   onDownload: (doc: DocumentItem) => void;
@@ -32,7 +36,7 @@ interface SearchHit {
   snippet: string;
 }
 
-export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderProps) {
+export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, onDownload }: PdfReaderProps) {
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -265,27 +269,41 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#ECEFF4] text-[#111827]">
+    <div className="h-screen flex flex-col bg-[var(--bg-reader-well)] text-[var(--text-ink)] transition-colors">
       {/* Compact Sticky Header (52px) */}
-      <header className="h-[52px] shrink-0 bg-white border-b border-[#E2E6EC] px-2 sm:px-4 flex items-center justify-between gap-2 z-30">
+      <header className="h-[52px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-2 sm:px-4 flex items-center justify-between gap-2 z-30 transition-colors">
         <div className="flex items-center gap-1 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to library"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-ink)] hover:bg-[var(--bg-surface-subtle)] transition-colors shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0 pr-2">
-            <h1 className="text-sm font-semibold text-[#111827] truncate">{doc.name}</h1>
-            <p className="text-[11px] text-[#6B7280] leading-none mt-0.5 tabular-nums hidden sm:block">
+            <h1 className="text-sm font-semibold text-[var(--text-ink)] truncate">{doc.name}</h1>
+            <p className="text-[11px] text-[var(--text-muted)] leading-none mt-0.5 tabular-nums hidden sm:block">
               PDF · {numPages > 0 ? `${numPages} pages` : doc.metaSummary}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={appTheme === 'sepia' ? 'Switch to light theme' : 'Switch to sepia theme'}
+            title={appTheme === 'sepia' ? 'Light theme' : 'Sepia theme'}
+            className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
+          >
+            {appTheme === 'sepia' ? (
+              <Sun className="w-[18px] h-[18px] text-[var(--accent)]" />
+            ) : (
+              <BookOpen className="w-[18px] h-[18px]" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -298,7 +316,9 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
             aria-label="Search inside PDF"
             aria-pressed={showSearch}
             className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors ${
-              showSearch ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+              showSearch
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]'
             }`}
           >
             <Search className="w-[18px] h-[18px]" />
@@ -310,7 +330,9 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
             aria-label="Toggle page list"
             aria-pressed={showThumbnails}
             className={`hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl transition-colors ${
-              showThumbnails ? 'bg-[#EEF2F7] text-[#1E3A5F]' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
+              showThumbnails
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]'
             }`}
           >
             <PanelLeft className="w-[18px] h-[18px]" />
@@ -320,7 +342,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
             type="button"
             onClick={() => setRotation((r) => (r + 90) % 360)}
             aria-label="Rotate page 90 degrees"
-            className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+            className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
           >
             <RotateCw className="w-[18px] h-[18px]" />
           </button>
@@ -329,11 +351,11 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
             type="button"
             onClick={() => onToggleStar(doc.id)}
             aria-label={doc.starred ? 'Remove star' : 'Star document'}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F1F3F6] transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[var(--bg-surface-subtle)] transition-colors"
           >
             <Star
               className={`w-[18px] h-[18px] ${
-                doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[#4B5563]'
+                doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[var(--text-secondary)]'
               }`}
             />
           </button>
@@ -342,7 +364,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
             type="button"
             onClick={() => onDownload(doc)}
             aria-label="Download PDF"
-            className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+            className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
           >
             <Download className="w-[18px] h-[18px]" />
           </button>
@@ -351,9 +373,9 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
 
       {/* Expandable Search Bar */}
       {showSearch && (
-        <div className="bg-white border-b border-[#E2E6EC] px-3 sm:px-4 py-2 flex items-center gap-2 z-20 shrink-0">
+        <div className="bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-3 sm:px-4 py-2 flex items-center gap-2 z-20 shrink-0 transition-colors">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="search"
@@ -361,11 +383,11 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Find text in PDF..."
               aria-label="Find text in PDF"
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#F6F7F9] border border-[#E2E6EC] text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-line)] text-sm text-[var(--text-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)]"
             />
           </div>
 
-          <span className="text-xs text-[#6B7280] font-mono tabular-nums whitespace-nowrap">
+          <span className="text-xs text-[var(--text-muted)] font-mono tabular-nums whitespace-nowrap">
             {searching
               ? '...'
               : searchQuery.trim()
@@ -381,7 +403,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
               disabled={searchHits.length === 0}
               onClick={() => jumpToHit(-1)}
               aria-label="Previous matching page"
-              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-35"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-35"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -390,7 +412,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
               disabled={searchHits.length === 0}
               onClick={() => jumpToHit(1)}
               aria-label="Next matching page"
-              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-35"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-35"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -401,7 +423,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 setShowSearch(false);
               }}
               aria-label="Close search"
-              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F1F3F6]"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -414,7 +436,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
         {showThumbnails && numPages > 0 && (
           <aside
             aria-label="PDF pages"
-            className="hidden sm:flex w-44 shrink-0 flex-col bg-white border-r border-[#E2E6EC] overflow-y-auto p-2.5 gap-1.5 folio-scroll"
+            className="hidden sm:flex w-44 shrink-0 flex-col bg-[var(--bg-surface)] border-r border-[var(--border-line)] overflow-y-auto p-2.5 gap-1.5 folio-scroll"
           >
             {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => {
               const active = pageNum === currentPage;
@@ -426,8 +448,8 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                   onClick={() => setCurrentPage(pageNum)}
                   className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs transition-colors flex items-center justify-between ${
                     active
-                      ? 'bg-[#EEF2F7] border-[#1E3A5F]/40 text-[#1E3A5F] font-semibold'
-                      : 'bg-white border-[#E2E6EC] text-[#4B5563] hover:bg-[#F6F7F9]'
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent)]/40 text-[var(--accent)] font-semibold'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-line)] text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]'
                   }`}
                 >
                   <span className="tabular-nums">Page {pageNum}</span>
@@ -465,7 +487,10 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
               </button>
             </div>
           ) : (
-            <div className="relative shrink-0 bg-white shadow-[0_2px_16px_rgba(17,24,39,0.09)] rounded-sm border border-[#D8DDE6] overflow-hidden my-auto">
+            <div
+              style={{ backgroundColor: 'var(--pdf-paper-bg)' }}
+              className="relative shrink-0 shadow-[0_2px_16px_rgba(44,34,23,0.10)] rounded-sm border border-[var(--border-strong)] overflow-hidden my-auto transition-colors"
+            >
               <canvas
                 ref={canvasRef}
                 data-testid="pdf-canvas"
@@ -473,11 +498,11 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 data-total-pages={numPages}
                 data-zoom={Math.round(zoom * 100)}
                 data-rotation={rotation}
-                className="block"
+                className={`block ${appTheme === 'sepia' ? 'mix-blend-multiply opacity-95' : ''}`}
               />
               {rendering && (
-                <div className="absolute inset-0 bg-white/40 pointer-events-none flex items-start justify-end p-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#1E3A5F]" />
+                <div className="absolute inset-0 bg-white/30 pointer-events-none flex items-start justify-end p-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />
                 </div>
               )}
             </div>
@@ -487,7 +512,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
 
       {/* Compact Sticky Bottom Control Bar (54px) */}
       {!loading && !error && numPages > 0 && (
-        <footer className="shrink-0 bg-white border-t border-[#E2E6EC] px-2 sm:px-4 pb-safe z-20">
+        <footer className="shrink-0 bg-[var(--bg-surface)] border-t border-[var(--border-line)] px-2 sm:px-4 pb-safe z-20 transition-colors">
           <div className="h-[52px] max-w-4xl mx-auto flex items-center justify-between gap-2">
             {/* Pagination Controls */}
             <div className="flex items-center gap-1">
@@ -496,12 +521,12 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 disabled={currentPage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 aria-label="Previous page"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-ink)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-30 transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
 
-              <form onSubmit={handlePageJumpSubmit} className="flex items-center gap-1.5 text-xs text-[#4B5563] tabular-nums">
+              <form onSubmit={handlePageJumpSubmit} className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] tabular-nums">
                 <label htmlFor="pdf-page-input" className="sr-only">
                   Page number
                 </label>
@@ -512,7 +537,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                   value={pageInput}
                   onChange={(e) => setPageInput(e.target.value)}
                   onBlur={handlePageJumpSubmit}
-                  className="w-10 h-8 text-center rounded-lg border border-[#CBD2DC] bg-white text-xs font-medium text-[#111827] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/25"
+                  className="w-10 h-8 text-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-ink)] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25"
                 />
                 <span className="whitespace-nowrap">of {numPages}</span>
               </form>
@@ -522,7 +547,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 disabled={currentPage >= numPages}
                 onClick={() => setCurrentPage((p) => Math.min(numPages, p + 1))}
                 aria-label="Next page"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-ink)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-30 transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -535,12 +560,12 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 disabled={zoom <= 0.6}
                 onClick={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.2) * 10) / 10))}
                 aria-label="Zoom out"
-                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-30 transition-colors"
               >
                 <ZoomOut className="w-[18px] h-[18px]" />
               </button>
 
-              <span className="min-w-[42px] text-center text-xs font-mono text-[#111827] tabular-nums">
+              <span className="min-w-[42px] text-center text-xs font-mono text-[var(--text-ink)] tabular-nums">
                 {Math.round(zoom * 100)}%
               </span>
 
@@ -549,7 +574,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 disabled={zoom >= 2.2}
                 onClick={() => setZoom((z) => Math.min(2.2, Math.round((z + 0.2) * 10) / 10))}
                 aria-label="Zoom in"
-                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] disabled:opacity-30 transition-colors"
+                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-30 transition-colors"
               >
                 <ZoomIn className="w-[18px] h-[18px]" />
               </button>
@@ -559,7 +584,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 onClick={() => setZoom(1)}
                 aria-label="Fit to width"
                 title="Fit width"
-                className="hidden sm:flex min-w-[40px] min-h-[44px] items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+                className="hidden sm:flex min-w-[40px] min-h-[44px] items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -568,7 +593,7 @@ export function PdfReader({ doc, onBack, onToggleStar, onDownload }: PdfReaderPr
                 type="button"
                 onClick={() => setRotation((r) => (r + 90) % 360)}
                 aria-label="Rotate page"
-                className="sm:hidden min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[#4B5563] hover:bg-[#F1F3F6] transition-colors"
+                className="sm:hidden min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
               >
                 <RotateCw className="w-[17px] h-[17px]" />
               </button>

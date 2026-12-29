@@ -3,6 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
 import type {
+  AppTheme,
   DocumentItem,
   LibraryFilter,
   PaperTheme,
@@ -18,14 +19,11 @@ import {
   getFileExtension,
   isSupportedExtension,
 } from './utils/fileHelpers';
-import { createSampleDocuments } from './utils/sampleDocuments';
 import {
   deleteUploadedDocument,
   loadPreferences,
-  loadSampleOverrides,
   loadUploadedDocuments,
   savePreferences,
-  saveSampleOverride,
   saveUploadedDocument,
 } from './utils/storage';
 import { LibraryView } from './components/LibraryView';
@@ -49,31 +47,13 @@ export default function App() {
   const [importError, setImportError] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
 
-  // Hydrate sample documents + IndexedDB uploaded documents
+  // Hydrate uploaded documents from IndexedDB
   useEffect(() => {
     let cancelled = false;
     async function hydrate() {
-      const [samples, uploaded] = await Promise.all([
-        createSampleDocuments(),
-        loadUploadedDocuments(),
-      ]);
-      const overrides = loadSampleOverrides();
-
-      const mergedSamples = samples
-        .filter((s) => !overrides[s.id]?.deleted)
-        .map((s) => {
-          const ov = overrides[s.id];
-          if (!ov) return s;
-          return {
-            ...s,
-            starred: ov.starred ?? s.starred,
-            lastOpenedAt: ov.lastOpenedAt !== undefined ? ov.lastOpenedAt : s.lastOpenedAt,
-            name: ov.name ?? s.name,
-          };
-        });
-
+      const uploaded = await loadUploadedDocuments();
       if (!cancelled) {
-        setDocuments([...uploaded, ...mergedSamples]);
+        setDocuments(uploaded);
         setLoadingLibrary(false);
       }
     }
@@ -83,6 +63,20 @@ export default function App() {
     };
   }, []);
 
+  // Sync global Light / Sepia theme class and mobile status bar color
+  useEffect(() => {
+    const root = document.documentElement;
+    if (prefs.appTheme === 'sepia') {
+      root.classList.add('theme-sepia');
+    } else {
+      root.classList.remove('theme-sepia');
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', prefs.appTheme === 'sepia' ? '#FBF6EC' : '#FFFFFF');
+    }
+  }, [prefs.appTheme]);
+
   const updatePrefs = useCallback((patch: Partial<ReaderPreferences>) => {
     setPrefs((prev) => {
       const next = { ...prev, ...patch };
@@ -90,6 +84,13 @@ export default function App() {
       return next;
     });
   }, []);
+
+  const handleAppThemeChange = useCallback((appTheme: AppTheme) => {
+    updatePrefs({
+      appTheme,
+      paperTheme: appTheme === 'sepia' ? 'sepia' : 'paper',
+    });
+  }, [updatePrefs]);
 
   const activeDoc = activeDocId ? documents.find((d) => d.id === activeDocId) ?? null : null;
   const detailsDoc = detailsDocId ? documents.find((d) => d.id === detailsDocId) ?? null : null;
@@ -100,11 +101,7 @@ export default function App() {
     setDocuments((prev) =>
       prev.map((item) => (item.id === doc.id ? { ...item, lastOpenedAt: now } : item))
     );
-    if (doc.source === 'sample') {
-      saveSampleOverride(doc.id, { lastOpenedAt: now });
-    } else {
-      saveUploadedDocument({ ...doc, lastOpenedAt: now });
-    }
+    saveUploadedDocument({ ...doc, lastOpenedAt: now });
   }, []);
 
   const handleToggleStar = useCallback((id: string) => {
@@ -112,11 +109,7 @@ export default function App() {
       const target = prev.find((d) => d.id === id);
       if (!target) return prev;
       const updated: DocumentItem = { ...target, starred: !target.starred };
-      if (target.source === 'sample') {
-        saveSampleOverride(id, { starred: updated.starred });
-      } else {
-        saveUploadedDocument(updated);
-      }
+      saveUploadedDocument(updated);
       return prev.map((d) => (d.id === id ? updated : d));
     });
   }, []);
@@ -126,11 +119,7 @@ export default function App() {
       const target = prev.find((d) => d.id === id);
       if (!target) return prev;
       const updated: DocumentItem = { ...target, name: nextName, updatedAt: Date.now() };
-      if (target.source === 'sample') {
-        saveSampleOverride(id, { name: nextName });
-      } else {
-        saveUploadedDocument(updated);
-      }
+      saveUploadedDocument(updated);
       return prev.map((d) => (d.id === id ? updated : d));
     });
   }, []);
@@ -138,9 +127,7 @@ export default function App() {
   const handleDelete = useCallback((id: string) => {
     setDocuments((prev) => {
       const target = prev.find((d) => d.id === id);
-      if (target?.source === 'sample') {
-        saveSampleOverride(id, { deleted: true });
-      } else if (target) {
+      if (target) {
         deleteUploadedDocument(id);
       }
       return prev.filter((d) => d.id !== id);
@@ -260,10 +247,10 @@ export default function App() {
 
   if (loadingLibrary) {
     return (
-      <div className="min-h-screen bg-[#F6F7F9] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center">
         <div className="text-center">
-          <div className="font-display text-xl font-bold text-[#111827] tracking-tight">Folio</div>
-          <p className="text-xs text-[#6B7280] mt-1">Loading library...</p>
+          <div className="font-display text-xl font-bold text-[var(--text-ink)] tracking-tight">Folio</div>
+          <p className="text-xs text-[var(--text-muted)] mt-1">Loading library...</p>
         </div>
       </div>
     );
@@ -275,6 +262,8 @@ export default function App() {
         activeDoc.category === 'pdf' ? (
           <PdfReader
             doc={activeDoc}
+            appTheme={prefs.appTheme}
+            onToggleTheme={() => handleAppThemeChange(prefs.appTheme === 'sepia' ? 'light' : 'sepia')}
             onBack={() => setActiveDocId(null)}
             onToggleStar={handleToggleStar}
             onDownload={handleDownload}
@@ -282,6 +271,8 @@ export default function App() {
         ) : activeDoc.category === 'spreadsheet' ? (
           <SpreadsheetReader
             doc={activeDoc}
+            appTheme={prefs.appTheme}
+            onToggleTheme={() => handleAppThemeChange(prefs.appTheme === 'sepia' ? 'light' : 'sepia')}
             onBack={() => setActiveDocId(null)}
             onToggleStar={handleToggleStar}
           />
@@ -309,11 +300,14 @@ export default function App() {
           onSortChange={(sortBy: SortOption) => updatePrefs({ sortBy })}
           viewMode={prefs.viewMode}
           onViewModeChange={(viewMode: ViewMode) => updatePrefs({ viewMode })}
+          appTheme={prefs.appTheme}
+          onAppThemeChange={handleAppThemeChange}
           onOpenDocument={handleOpenDocument}
           onOpenImport={() => {
             setImportError(null);
             setImportOpen(true);
           }}
+          onFilesDropped={handleFilesSelected}
           onToggleStar={handleToggleStar}
           onOpenDetails={(doc) => setDetailsDocId(doc.id)}
         />

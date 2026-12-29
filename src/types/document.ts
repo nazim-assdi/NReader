@@ -8,6 +8,8 @@ export type SortOption = 'recent' | 'name' | 'size' | 'type';
 
 export type ViewMode = 'list' | 'grid';
 
+export type AppTheme = 'light' | 'sepia';
+
 export type PaperTheme = 'paper' | 'crisp' | 'sepia';
 
 export type ReadingFont = 'sans' | 'serif';
@@ -21,14 +23,14 @@ export interface DocumentItem {
   updatedAt: number;
   lastOpenedAt: number | null;
   starred: boolean;
-  source: 'sample' | 'uploaded';
+  source: 'uploaded';
   /** Secondary summary metric shown in unboxed metadata row (e.g. "4 pages", "3 sheets", "1,240 words") */
   metaSummary: string;
   /** Optional raw binary stored in memory/IndexedDB for real parsing */
   data?: ArrayBuffer;
-  /** Optional pre-extracted text/html for sample or plain text documents */
+  /** Optional pre-extracted text for plain text/markdown documents */
   textContent?: string;
-  /** Optional pre-rendered HTML (already sanitized) for rich starter document */
+  /** Optional pre-rendered HTML (already sanitized) */
   htmlContent?: string;
 }
 
@@ -53,6 +55,7 @@ export interface ParsedWorkbook {
 }
 
 export interface ReaderPreferences {
+  appTheme: AppTheme;
   paperTheme: PaperTheme;
   readingFont: ReadingFont;
   fontSizePx: number;

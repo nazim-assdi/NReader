@@ -68,8 +68,8 @@ export function FileDetailsSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl border border-[#E2E6EC] shadow-xl p-5 sm:p-6 pb-safe animate-sheet-up">
-        <div className="w-10 h-1 rounded-full bg-[#CBD2DC] mx-auto mb-4 sm:hidden" aria-hidden="true" />
+      <div className="w-full sm:max-w-md bg-[var(--bg-surface)] rounded-t-3xl sm:rounded-2xl border border-[var(--border-line)] shadow-xl p-5 sm:p-6 pb-safe animate-sheet-up">
+        <div className="w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mb-4 sm:hidden" aria-hidden="true" />
 
         <div className="flex items-start justify-between gap-3 mb-5">
           <div className="flex items-center gap-3 min-w-0">
@@ -77,11 +77,11 @@ export function FileDetailsSheet({
             <div className="min-w-0">
               <h2
                 id="file-details-title"
-                className="text-base font-semibold text-[#111827] truncate"
+                className="text-base font-semibold text-[var(--text-ink)] truncate"
               >
                 {doc.name}
               </h2>
-              <p className="text-xs text-[#6B7280] mt-0.5 tabular-nums">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
                 {getCategoryLabel(doc.category)} · {getDisplayFormat(doc.extension)} · {doc.metaSummary}
               </p>
             </div>
@@ -90,14 +90,14 @@ export function FileDetailsSheet({
             type="button"
             onClick={onClose}
             aria-label="Close file details"
-            className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[#6B7280] hover:text-[#111827] hover:bg-[#F1F3F6] transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-ink)] hover:bg-[var(--bg-surface-subtle)] transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleRenameSubmit} className="mb-5">
-          <label htmlFor="rename-file-input" className="block text-xs font-medium text-[#4B5563] mb-1.5">
+          <label htmlFor="rename-file-input" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
             File name
           </label>
           <div className="flex gap-2">
@@ -106,34 +106,34 @@ export function FileDetailsSheet({
               type="text"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
-              className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#CBD2DC] bg-white text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/25 focus:border-[#1E3A5F]"
+              className="flex-1 min-h-[44px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm text-[var(--text-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25 focus:border-[var(--accent)]"
             />
             <button
               type="submit"
               disabled={!nameInput.trim() || nameInput.trim() === doc.name}
-              className="min-h-[44px] px-4 rounded-xl bg-[#F1F3F6] text-[#111827] text-sm font-medium hover:bg-[#E2E6EC] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--bg-surface-subtle)] text-[var(--text-ink)] text-sm font-medium hover:bg-[var(--border-line)] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
             >
               Save
             </button>
           </div>
         </form>
 
-        <dl className="grid grid-cols-2 gap-y-3 gap-x-4 py-4 border-y border-[#E2E6EC] text-sm mb-5">
+        <dl className="grid grid-cols-2 gap-y-3 gap-x-4 py-4 border-y border-[var(--border-line)] text-sm mb-5">
           <div>
-            <dt className="text-xs text-[#6B7280]">Size</dt>
-            <dd className="font-medium text-[#111827] tabular-nums mt-0.5">{formatFileSize(doc.sizeBytes)}</dd>
+            <dt className="text-xs text-[var(--text-muted)]">Size</dt>
+            <dd className="font-medium text-[var(--text-ink)] tabular-nums mt-0.5">{formatFileSize(doc.sizeBytes)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#6B7280]">Format</dt>
-            <dd className="font-medium text-[#111827] font-mono text-xs mt-1">{getDisplayFormat(doc.extension)}</dd>
+            <dt className="text-xs text-[var(--text-muted)]">Format</dt>
+            <dd className="font-medium text-[var(--text-ink)] font-mono text-xs mt-1">{getDisplayFormat(doc.extension)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#6B7280]">Updated</dt>
-            <dd className="font-medium text-[#111827] tabular-nums mt-0.5">{formatRelativeDate(doc.updatedAt)}</dd>
+            <dt className="text-xs text-[var(--text-muted)]">Updated</dt>
+            <dd className="font-medium text-[var(--text-ink)] tabular-nums mt-0.5">{formatRelativeDate(doc.updatedAt)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#6B7280]">Last opened</dt>
-            <dd className="font-medium text-[#111827] tabular-nums mt-0.5">
+            <dt className="text-xs text-[var(--text-muted)]">Last opened</dt>
+            <dd className="font-medium text-[var(--text-ink)] tabular-nums mt-0.5">
               {doc.lastOpenedAt ? formatRelativeDate(doc.lastOpenedAt) : 'Not opened yet'}
             </dd>
           </div>
@@ -146,7 +146,7 @@ export function FileDetailsSheet({
               onOpen(doc);
               onClose();
             }}
-            className="w-full min-h-[44px] rounded-xl bg-[#1E3A5F] text-white text-sm font-medium hover:bg-[#162C49] transition-colors"
+            className="w-full min-h-[44px] rounded-xl bg-[var(--accent)] text-white text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors"
           >
             Open File
           </button>
@@ -155,10 +155,10 @@ export function FileDetailsSheet({
             <button
               type="button"
               onClick={() => onToggleStar(doc.id)}
-              className="min-h-[44px] px-3 rounded-xl border border-[#E2E6EC] bg-white text-sm font-medium text-[#111827] hover:bg-[#F6F7F9] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--border-line)] bg-[var(--bg-surface)] text-sm font-medium text-[var(--text-ink)] hover:bg-[var(--bg-canvas)] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
               <Star
-                className={`w-4 h-4 ${doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[#6B7280]'}`}
+                className={`w-4 h-4 ${doc.starred ? 'fill-[#B45309] text-[#B45309]' : 'text-[var(--text-muted)]'}`}
               />
               <span>{doc.starred ? 'Starred' : 'Add Star'}</span>
             </button>
@@ -167,9 +167,9 @@ export function FileDetailsSheet({
               type="button"
               disabled={!canDownload}
               onClick={() => onDownload(doc)}
-              className="min-h-[44px] px-3 rounded-xl border border-[#E2E6EC] bg-white text-sm font-medium text-[#111827] hover:bg-[#F6F7F9] disabled:opacity-40 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--border-line)] bg-[var(--bg-surface)] text-sm font-medium text-[var(--text-ink)] hover:bg-[var(--bg-canvas)] disabled:opacity-40 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
-              <Download className="w-4 h-4 text-[#6B7280]" />
+              <Download className="w-4 h-4 text-[var(--text-muted)]" />
               <span>Download</span>
             </button>
           </div>
