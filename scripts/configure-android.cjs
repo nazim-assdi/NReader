@@ -145,12 +145,19 @@ function configureAndroid() {
 
   let mainActivity = fs.readFileSync(mainActivityPath, 'utf8');
   if (!mainActivity.includes('registerPlugin(NReaderFilesPlugin.class)')) {
-    if (!mainActivity.includes('import android.os.Bundle;')) {
+      if (!mainActivity.includes('import android.os.Bundle;')) {
       mainActivity = mainActivity.replace(/(package [^;]+;)/, '$1\\n\\nimport android.os.Bundle;');
     }
-    const classPattern = /(public class MainActivity extends BridgeActivity\\s*\\{)/;
-    if (!classPattern.test(mainActivity)) throw new Error('MainActivity.java has an unexpected structure.');
-    mainActivity = mainActivity.replace(classPattern, `$1\\n    @Override\\n    protected void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(NReaderFilesPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }\\n`);
+    if (/protected void onCreate\\(Bundle savedInstanceState\\)/.test(mainActivity)) {
+      mainActivity = mainActivity.replace(
+        /(protected void onCreate\\(Bundle savedInstanceState\\)\\s*\\{)/,
+        '$1\\n        registerPlugin(NReaderFilesPlugin.class);'
+      );
+    } else {
+      const classPattern = /(public class MainActivity extends BridgeActivity\\s*\\{)/;
+      if (!classPattern.test(mainActivity)) throw new Error('MainActivity.java has an unexpected structure.');
+      mainActivity = mainActivity.replace(classPattern, `$1\\n    @Override\\n    protected void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(NReaderFilesPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }\\n`);
+    }
     fs.writeFileSync(mainActivityPath, mainActivity);
   }
 
@@ -186,17 +193,20 @@ public class NReaderFilesPlugin extends Plugin {
         super.handleOnNewIntent(intent);
         if (intent == null) return;
 
-        try {
-            JSObject file = readIncomingFile(intent);
-            if (file != null) {
-                // Retain the event until the web app registers its listener.
-                notifyListeners(FILE_EVENT, file, true);
+        // Read content:// streams off the Android UI thread.
+        execute(() -> {
+            try {
+                JSObject file = readIncomingFile(intent);
+                if (file != null) {
+                    // Retain the event until the web app registers its listener.
+                    notifyListeners(FILE_EVENT, file, true);
+                }
+            } catch (Exception error) {
+                JSObject payload = new JSObject();
+                payload.put("message", "NReader could not open this file: " + error.getMessage());
+                notifyListeners(ERROR_EVENT, payload, true);
             }
-        } catch (Exception error) {
-            JSObject payload = new JSObject();
-            payload.put("message", "NReader could not open this file: " + error.getMessage());
-            notifyListeners(ERROR_EVENT, payload, true);
-        }
+        });
     }
 
     private JSObject readIncomingFile(Intent intent) throws Exception {
