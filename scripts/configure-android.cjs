@@ -93,7 +93,7 @@ function configureAndroid() {
   }
 
   let manifest = fs.readFileSync(manifestPath, 'utf8');
-  const applicationMatch = manifest.match(/<application\\b[^>]*>/);
+  const applicationMatch = manifest.match(/<application\b[^>]*>/);
   if (applicationMatch) {
     let applicationTag = applicationMatch[0];
     applicationTag = ensureAttribute(applicationTag, 'android:icon', '@mipmap/ic_launcher');
@@ -101,7 +101,7 @@ function configureAndroid() {
     manifest = manifest.replace(applicationMatch[0], applicationTag);
   }
 
-  const activityRegex = /<activity\\b([^>]*android:name="[^"]*MainActivity"[^>]*)>([\\s\\S]*?)<\\/activity>/m;
+  const activityRegex = /<activity\b([^>]*android:name="[^"]*MainActivity"[^>]*)>([\s\S]*?)<\/activity>/m;
   const activityMatch = manifest.match(activityRegex);
   if (!activityMatch) throw new Error('Could not find the MainActivity in AndroidManifest.xml.');
 
@@ -148,20 +148,20 @@ function configureAndroid() {
       if (!mainActivity.includes('import android.os.Bundle;')) {
       mainActivity = mainActivity.replace(/(package [^;]+;)/, '$1\\n\\nimport android.os.Bundle;');
     }
-    if (/protected void onCreate\\(Bundle savedInstanceState\\)/.test(mainActivity)) {
+    if (/protected void onCreate\(Bundle savedInstanceState\)/.test(mainActivity)) {
       mainActivity = mainActivity.replace(
-        /(protected void onCreate\\(Bundle savedInstanceState\\)\\s*\\{)/,
+        /(protected void onCreate\(Bundle savedInstanceState\)\s*\{)/,
         '$1\\n        registerPlugin(NReaderFilesPlugin.class);'
       );
     } else {
-      const classPattern = /(public class MainActivity extends BridgeActivity\\s*\\{)/;
+      const classPattern = /(public class MainActivity extends BridgeActivity\s*\{)/;
       if (!classPattern.test(mainActivity)) throw new Error('MainActivity.java has an unexpected structure.');
       mainActivity = mainActivity.replace(classPattern, `$1\\n    @Override\\n    protected void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(NReaderFilesPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }\\n`);
     }
     fs.writeFileSync(mainActivityPath, mainActivity);
   }
 
-  const packageName = mainActivity.match(/package\\s+([\\w.]+);/)?.[1];
+  const packageName = mainActivity.match(/package\s+([\w.]+);/)?.[1];
   if (!packageName) throw new Error('Could not determine the Android package name.');
 
   const pluginDir = path.dirname(mainActivityPath);
