@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { NReaderFiles, type IncomingReaderFile } from './native/nreaderFiles';
 import { PDFDocument } from 'pdf-lib';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
@@ -153,7 +155,7 @@ export default function App() {
     URL.revokeObjectURL(url);
   }, []);
 
-  const handleFilesSelected = useCallback(async (fileList: FileList) => {
+  const handleFilesSelected = useCallback(async (fileList: FileList | File[]) => {
     setImportError(null);
     setIsImporting(true);
     const added: DocumentItem[] = [];
@@ -244,6 +246,60 @@ export default function App() {
       setIsImporting(false);
     }
   }, []);
+
+  // Accept files opened from Android file managers (Open with / Share to NReader).
+  const handleIncomingFile = useCallback(async (incoming: IncomingReaderFile) => {
+    try {
+      const binary = atob(incoming.dataBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      const file = new File([bytes], incoming.name || 'Imported document', {
+        type: incoming.mimeType || 'application/octet-stream',
+        lastModified: Date.now(),
+      });
+      await handleFilesSelected([file]);
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : 'Could not read the shared file.');
+      setImportOpen(true);
+    }
+  }, [handleFilesSelected]);
+
+  useEffect(() => {
+    if (loadingLibrary || !Capacitor.isNativePlatform()) return;
+    let disposed = false;
+    let fileListener: { remove: () => Promise<void> } | undefined;
+    let errorListener: { remove: () => Promise<void> } | undefined;
+
+    const connectFileEvents = async () => {
+      try {
+        const received = await NReaderFiles.addListener('fileReceived', (file) => {
+          void handleIncomingFile(file);
+        });
+        const failed = await NReaderFiles.addListener('fileError', (error) => {
+          setImportError(error.message);
+          setImportOpen(true);
+        });
+        if (disposed) {
+          await received.remove();
+          await failed.remove();
+          return;
+        }
+        fileListener = received;
+        errorListener = failed;
+      } catch (error) {
+        console.error('NReader native file listener could not start', error);
+      }
+    };
+
+    void connectFileEvents();
+    return () => {
+      disposed = true;
+      void fileListener?.remove();
+      void errorListener?.remove();
+    };
+  }, [loadingLibrary, handleIncomingFile]);
 
   if (loadingLibrary) {
     return (
