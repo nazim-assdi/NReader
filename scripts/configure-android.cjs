@@ -51,7 +51,6 @@ function configureAndroid() {
   if (!fs.existsSync(manifestPath)) throw new Error('Android project is missing. Run npx cap add android first.');
 
   const icon = readBase64Parts('nreader-icon', 4);
-  const foreground = readBase64Parts('nreader-foreground', 3);
   const resDir = path.join(androidDir, 'app', 'src', 'main', 'res');
 
   const densityDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
@@ -64,7 +63,12 @@ function configureAndroid() {
 
   const drawableDir = path.join(resDir, 'drawable-nodpi');
   fs.mkdirSync(drawableDir, { recursive: true });
-  fs.writeFileSync(path.join(drawableDir, 'nreader_launcher_foreground.png'), foreground);
+  fs.writeFileSync(path.join(drawableDir, 'nreader_launcher_legacy.png'), icon);
+
+  const foregroundXml = `<?xml version="1.0" encoding="utf-8"?>\\n<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/nreader_launcher_legacy" android:inset="17%" />\\n`;
+  const drawableXmlDir = path.join(resDir, 'drawable');
+  fs.mkdirSync(drawableXmlDir, { recursive: true });
+  fs.writeFileSync(path.join(drawableXmlDir, 'nreader_launcher_foreground.xml'), foregroundXml);
 
   const valuesDir = path.join(resDir, 'values');
   fs.mkdirSync(valuesDir, { recursive: true });
