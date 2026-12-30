@@ -329,7 +329,7 @@ export function DocumentReader({
   const fontFamilyClass = readingFont === 'serif' ? 'font-serif' : 'font-sans';
 
   return (
-    <div className={`h-screen flex flex-col ${theme.outer} text-[#111827] transition-colors`}>
+    <div className={`h-[100dvh] min-h-0 overflow-hidden flex flex-col ${theme.outer} text-[#111827] transition-colors`}>
       {/* Compact Sticky Header (52px) */}
       <header className="h-[52px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-2 sm:px-4 flex items-center justify-between gap-2 z-30 transition-colors">
         <div className="flex items-center gap-1 min-w-0">
@@ -564,7 +564,7 @@ export function DocumentReader({
       )}
 
       {/* Main Reader Body */}
-      <div className="flex-1 min-h-0 flex overflow-hidden relative">
+      <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden relative">
         {/* Table of Contents Drawer */}
         {showToc && toc.length > 0 && (
           <aside
@@ -601,7 +601,7 @@ export function DocumentReader({
 
         <div
           ref={scrollContainerRef}
-          className="flex-1 overflow-auto folio-scroll px-3 sm:px-6 py-4 sm:py-8"
+          className="flex-1 min-h-0 min-w-0 overflow-auto folio-scroll overscroll-contain px-3 sm:px-6 py-4 sm:py-8"
         >
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-[#4B5563]">
