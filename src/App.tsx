@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { NReaderFiles, type IncomingReaderFile } from './native/nreaderFiles';
 import { PDFDocument } from 'pdf-lib';
@@ -15,6 +15,7 @@ import type {
   ViewMode,
 } from './types/document';
 import {
+  ACCEPT_ATTRIBUTE,
   countWords,
   createDocumentId,
   getCategoryForExtension,
@@ -45,7 +46,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [prefs, setPrefs] = useState<ReaderPreferences>(() => loadPreferences());
 
-  const [importOpen, setImportOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
 
@@ -226,7 +227,6 @@ export default function App() {
       if (added.length > 0) {
         setDocuments((prev) => [...added, ...prev]);
         if (unsupported.length === 0) {
-          setImportOpen(false);
           if (added.length === 1) {
             setActiveDocId(added[0].id);
           }
@@ -247,6 +247,13 @@ export default function App() {
     }
   }, []);
 
+  // Open Android's system document picker directly from the first tap.
+  // Calling input.click() synchronously here preserves the native user gesture.
+  const openFilePicker = useCallback(() => {
+    setImportError(null);
+    fileInputRef.current?.click();
+  }, []);
+
   // Accept files opened from Android file managers (Open with / Share to NReader).
   const handleIncomingFile = useCallback(async (incoming: IncomingReaderFile) => {
     try {
@@ -262,7 +269,6 @@ export default function App() {
       await handleFilesSelected([file]);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'Could not read the shared file.');
-      setImportOpen(true);
     }
   }, [handleFilesSelected]);
 
@@ -279,7 +285,6 @@ export default function App() {
         });
         const failed = await NReaderFiles.addListener('fileError', (error) => {
           setImportError(error.message);
-          setImportOpen(true);
         });
         if (disposed) {
           await received.remove();
@@ -315,6 +320,21 @@ export default function App() {
 
   return (
     <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ACCEPT_ATTRIBUTE}
+        multiple
+        className="hidden"
+        aria-label="Choose a PDF, Word, Excel, or text file"
+        onChange={async (event) => {
+          const files = event.currentTarget.files;
+          if (files && files.length > 0) {
+            await handleFilesSelected(files);
+          }
+          event.currentTarget.value = '';
+        }}
+      />
       {activeDoc ? (
         activeDoc.category === 'pdf' ? (
           <PdfReader
@@ -360,10 +380,7 @@ export default function App() {
           appTheme={prefs.appTheme}
           onAppThemeChange={handleAppThemeChange}
           onOpenDocument={handleOpenDocument}
-          onOpenImport={() => {
-            setImportError(null);
-            setImportOpen(true);
-          }}
+          onOpenImport={openFilePicker}
           onFilesDropped={handleFilesSelected}
           onToggleStar={handleToggleStar}
           onOpenDetails={(doc) => setDetailsDocId(doc.id)}
@@ -371,11 +388,8 @@ export default function App() {
       )}
 
       <ImportSheet
-        open={importOpen}
-        onClose={() => {
-          setImportOpen(false);
-          setImportError(null);
-        }}
+        open={Boolean(importError)}
+        onClose={() => setImportError(null)}
         onFilesSelected={handleFilesSelected}
         errorMessage={importError}
         onClearError={() => setImportError(null)}
