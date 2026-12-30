@@ -56,6 +56,7 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewportContainerRef = useRef<HTMLDivElement>(null);
+  const pageCardRef = useRef<HTMLDivElement>(null);
   const renderTaskRef = useRef<pdfjsLib.RenderTask | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -185,6 +186,64 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
     renderPage();
   }, [renderPage]);
 
+  // Mobile two-finger pinch zoom. One-finger gestures remain native scroll/pan.
+  useEffect(() => {
+    const viewport = viewportContainerRef.current;
+    if (!viewport) return;
+
+    let startDistance = 0;
+    let startZoom = 1;
+    let nextZoom = 1;
+
+    const distance = (touches: TouchList) => {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      startDistance = distance(event.touches);
+      startZoom = zoom;
+      nextZoom = zoom;
+      event.preventDefault();
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 2 || startDistance <= 0) return;
+      event.preventDefault();
+      const scale = distance(event.touches) / startDistance;
+      nextZoom = Math.max(0.5, Math.min(3.2, startZoom * scale));
+      if (pageCardRef.current) {
+        pageCardRef.current.style.transform = `scale(${nextZoom / startZoom})`;
+        pageCardRef.current.style.transformOrigin = 'center top';
+      }
+    };
+
+    const finishPinch = () => {
+      if (startDistance <= 0) return;
+      const finalZoom = Math.round(nextZoom * 100) / 100;
+      startDistance = 0;
+      if (pageCardRef.current) {
+        pageCardRef.current.style.transform = '';
+        pageCardRef.current.style.transformOrigin = '';
+      }
+      if (finalZoom !== startZoom) setZoom(finalZoom);
+    };
+
+    viewport.addEventListener('touchstart', handleTouchStart, { passive: false });
+    viewport.addEventListener('touchmove', handleTouchMove, { passive: false });
+    viewport.addEventListener('touchend', finishPinch, { passive: true });
+    viewport.addEventListener('touchcancel', finishPinch, { passive: true });
+
+    return () => {
+      viewport.removeEventListener('touchstart', handleTouchStart);
+      viewport.removeEventListener('touchmove', handleTouchMove);
+      viewport.removeEventListener('touchend', finishPinch);
+      viewport.removeEventListener('touchcancel', finishPinch);
+    };
+  }, [zoom]);
+
   // Re-render smoothly on viewport resize
   useEffect(() => {
     if (!viewportContainerRef.current) return;
@@ -269,7 +328,7 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[var(--bg-reader-well)] text-[var(--text-ink)] transition-colors">
+    <div className="h-[100dvh] min-h-0 overflow-hidden flex flex-col bg-[var(--bg-reader-well)] text-[var(--text-ink)] transition-colors">
       {/* Compact Sticky Header (52px) */}
       <header className="h-[52px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-2 sm:px-4 flex items-center justify-between gap-2 z-30 transition-colors">
         <div className="flex items-center gap-1 min-w-0">
@@ -432,7 +491,7 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
       )}
 
       {/* Main Canvas + Optional Page List */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
         {showThumbnails && numPages > 0 && (
           <aside
             aria-label="PDF pages"
@@ -464,7 +523,8 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
 
         <div
           ref={viewportContainerRef}
-          className="flex-1 overflow-auto folio-scroll flex flex-col items-center py-4 sm:py-6 px-3"
+          className="pdf-viewport flex-1 min-h-0 min-w-0 overflow-auto folio-scroll overscroll-contain"
+          style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
         >
           {loading ? (
             <div className="flex-1 flex flex-col items-center justify-center text-[#4B5563] gap-2.5 py-16">
@@ -487,10 +547,12 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
               </button>
             </div>
           ) : (
-            <div
-              style={{ backgroundColor: 'var(--pdf-paper-bg)' }}
-              className="relative shrink-0 shadow-[0_2px_16px_rgba(44,34,23,0.10)] rounded-sm border border-[var(--border-strong)] overflow-hidden my-auto transition-colors"
-            >
+            <div className="pdf-page-stage">
+              <div
+                ref={pageCardRef}
+                style={{ backgroundColor: 'var(--pdf-paper-bg)' }}
+                className="relative shrink-0 shadow-[0_2px_16px_rgba(44,34,23,0.10)] rounded-sm border border-[var(--border-strong)] overflow-hidden transition-colors"
+              >
               <canvas
                 ref={canvasRef}
                 data-testid="pdf-canvas"
@@ -505,6 +567,7 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
                   <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />
                 </div>
               )}
+              </div>
             </div>
           )}
         </div>
@@ -557,8 +620,8 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
             <div className="flex items-center gap-0.5">
               <button
                 type="button"
-                disabled={zoom <= 0.6}
-                onClick={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.2) * 10) / 10))}
+                disabled={zoom <= 0.5}
+                onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.2) * 10) / 10))}
                 aria-label="Zoom out"
                 className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-30 transition-colors"
               >
@@ -571,8 +634,8 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
 
               <button
                 type="button"
-                disabled={zoom >= 2.2}
-                onClick={() => setZoom((z) => Math.min(2.2, Math.round((z + 0.2) * 10) / 10))}
+                disabled={zoom >= 3.2}
+                onClick={() => setZoom((z) => Math.min(3.2, Math.round((z + 0.2) * 10) / 10))}
                 aria-label="Zoom in"
                 className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] disabled:opacity-30 transition-colors"
               >
@@ -584,7 +647,7 @@ export function PdfReader({ doc, appTheme, onToggleTheme, onBack, onToggleStar, 
                 onClick={() => setZoom(1)}
                 aria-label="Fit to width"
                 title="Fit width"
-                className="hidden sm:flex min-w-[40px] min-h-[44px] items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
+                className="flex min-w-[38px] min-h-[44px] items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition-colors"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
