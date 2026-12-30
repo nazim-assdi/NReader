@@ -72,8 +72,11 @@ html.theme-sepia {
 
 @layer base {
   html,
-  body {
+  body,
+  #root {
     font-family: var(--font-sans);
+    min-width: 0;
+    min-height: 100%;
     background-color: var(--bg-canvas);
     color: var(--text-ink);
     -webkit-tap-highlight-color: transparent;
@@ -90,6 +93,38 @@ html.theme-sepia {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.folio-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pdf-viewport {
+  width: 100%;
+  scrollbar-gutter: stable;
+}
+
+.pdf-page-stage {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+}
+
+.pdf-page-stage > div {
+  flex: 0 0 auto;
+  margin-inline: auto;
+}
+
+@media (max-width: 639px) {
+  .pdf-page-stage {
+    padding: 12px;
+  }
 }
 
 .nreader-logo {
