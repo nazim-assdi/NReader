@@ -153,7 +153,7 @@ export function SpreadsheetReader({ doc, appTheme, onToggleTheme, onBack, onTogg
   const activeMatchCoord = matches[activeMatchIdx];
 
   return (
-    <div className="h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] transition-colors">
+    <div className="h-[100dvh] min-h-0 overflow-hidden flex flex-col bg-[var(--bg-canvas)] text-[var(--text-ink)] transition-colors">
       {/* Compact Sticky Header (52px) */}
       <header className="h-[52px] shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-line)] px-2 sm:px-4 flex items-center justify-between gap-2 z-30 transition-colors">
         <div className="flex items-center gap-1 min-w-0">
@@ -342,7 +342,7 @@ export function SpreadsheetReader({ doc, appTheme, onToggleTheme, onBack, onTogg
           This sheet is empty.
         </div>
       ) : (
-        <div className="flex-1 min-h-0 overflow-auto folio-scroll bg-[var(--bg-surface)] transition-colors">
+        <div className="flex-1 min-h-0 min-w-0 overflow-auto folio-scroll overscroll-contain bg-[var(--bg-surface)] transition-colors">
           <table className="border-collapse text-[13px] w-max min-w-full">
             <thead className="sticky top-0 z-20">
               <tr>
